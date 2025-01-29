@@ -75,6 +75,10 @@ input[type="number"] {
   color: #8d1638;
 }
 
+.playpause {
+  max-height: 30px;
+}
+
 #result-status {
   margin-top: 1rem;
   display: flex;

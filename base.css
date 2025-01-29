@@ -25,6 +25,8 @@ html, body {
 }
 
 .playpause {
+    max-height: 30px;
+
     label {
       display: block;
       box-sizing: border-box;
