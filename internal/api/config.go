@@ -32,7 +32,10 @@ func LoadConfig() (Config, error) {
 		MaxBodyBytes:  defaultMaxBodyBytes,
 		RateLimit:     defaultRateLimit,
 		ShutdownGrace: defaultShutdownGrace,
-		CORSOrigins:   []string{"http://127.0.0.1:8000", "http://localhost:8000"},
+		// The deployed front end plus the local static server it grew out of.
+		// An origin is scheme + host only, so the GitHub Pages entry covers
+		// every path under it.
+		CORSOrigins: []string{"https://fetiai.github.io", "http://127.0.0.1:8000", "http://localhost:8000"},
 		Jobs: jobs.Config{
 			// The searches are CPU-bound with no I/O to overlap, so this is
 			// sized from cores. One is left free so the HTTP layer stays

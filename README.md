@@ -20,7 +20,7 @@ _Repository ini berisi implementasi berbagai algoritma pencarian lokal dan metah
 ### Cara Setup dan Menjalankan Program
 
 Repository ini berisi **API HTTP berbasis Go + Fiber**. Antarmuka 3D berbasis
-Three.js berada di repository terpisah, `magic-cube-web`, yang memanggil API ini.
+Three.js berada di repository terpisah, `magic-cube`, yang memanggil API ini.
 
 Pastikan telah menginstall:
 
@@ -128,7 +128,7 @@ menghentikan server saat start, bukan diganti diam-diam dengan nilai bawaan.
 | `MAGIC_CUBE_JOB_TIMEOUT` | `10m` | Batas waktu satu pencarian |
 | `MAGIC_CUBE_JOB_TTL` | `1h` | Lama hasil disimpan |
 | `MAGIC_CUBE_MAX_JOBS` | `1000` | Batas jumlah job tersimpan |
-| `MAGIC_CUBE_CORS_ORIGINS` | `http://127.0.0.1:8000` | Origin yang diizinkan |
+| `MAGIC_CUBE_CORS_ORIGINS` | `https://fetiai.github.io, http://127.0.0.1:8000, http://localhost:8000` | Origin yang diizinkan |
 | `MAGIC_CUBE_RATE_LIMIT` | `60` | Pengiriman per menit per IP |
 | `MAGIC_CUBE_LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error` |
 | `MAGIC_CUBE_LOG_FORMAT` | `json` | `json` atau `text` |
