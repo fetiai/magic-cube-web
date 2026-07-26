@@ -2,7 +2,6 @@ package solver
 
 import (
 	"math"
-	"math/rand/v2"
 	"time"
 )
 
@@ -27,7 +26,7 @@ func schedule_temperature(current_iteration float64, current_temperature float64
 	return tempValue
 }
 
-func simulated_annealing(cube Cube, objective_function ObjectiveFunction, initial_temperature float64, cooling_rate float64) SimulatedAnnealingResult {
+func simulated_annealing(rng *RNG, cube Cube, objective_function ObjectiveFunction, initial_temperature float64, cooling_rate float64) SimulatedAnnealingResult {
 	timeStart := time.Now()         // for time elapsed purpose
 	probability_plot := []float64{} // for visualization purpose
 	current_state := copy_cube(cube)
@@ -51,7 +50,7 @@ func simulated_annealing(cube Cube, objective_function ObjectiveFunction, initia
 		if current_temperature == 0.0 {
 			break
 		}
-		neighbor_states := generate_neighbor_states(current_state, objective_function, 1, true)
+		neighbor_states := generate_neighbor_states(rng, current_state, objective_function, 1, true)
 		random_neighbor_index := neighbor_states.min_neighbor_index
 		random_neighbor := neighbor_states.neighbor_states[random_neighbor_index]
 		random_neighbor_value := random_neighbor.objective_function_value
@@ -69,7 +68,7 @@ func simulated_annealing(cube Cube, objective_function ObjectiveFunction, initia
 		} else {
 			probability := math.Exp(delta_E / current_temperature)
 			probability_plot = append(probability_plot, probability)
-			if probability > rand.Float64() {
+			if probability > rng.Float64() {
 				current_state = random_neighbor.swapped_cube_state
 				current_objective_function = random_neighbor_value
 				objective_function_logs = append(objective_function_logs, current_objective_function)

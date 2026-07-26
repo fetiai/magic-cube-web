@@ -1,8 +1,6 @@
 package solver
 
-import (
-	"sort"
-)
+import ()
 
 const n int = 5
 
@@ -90,17 +88,17 @@ func copy_cube(cube Cube) Cube {
 	}
 	return new_cube
 }
-func generate_random_numbers() []int {
+func generate_random_numbers(rng *RNG) []int {
 	random_numbers := copy_numbers(number_list)
-	Shuffle(sort.IntSlice(random_numbers))
+	rng.shuffle(random_numbers)
 	return random_numbers
 }
-func generate_random_cube() Cube {
-	return generate_cube_from_numbers(generate_random_numbers())
+func generate_random_cube(rng *RNG) Cube {
+	return generate_cube_from_numbers(generate_random_numbers(rng))
 }
-func randomize_cube(cube Cube) Cube {
+func randomize_cube(rng *RNG, cube Cube) Cube {
 	random_numbers := generate_numbers_from_cube(cube)
-	Shuffle(sort.IntSlice(random_numbers))
+	rng.shuffle(random_numbers)
 	return generate_cube_from_numbers(random_numbers)
 }
 

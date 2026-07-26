@@ -14,7 +14,7 @@ type AllNeighbors struct {
 	neighbor_states     []NeighborState
 }
 
-func generate_neighbor_states(cube Cube, objective_function ObjectiveFunction, count int, random_range bool) AllNeighbors {
+func generate_neighbor_states(rng *RNG, cube Cube, objective_function ObjectiveFunction, count int, random_range bool) AllNeighbors {
 	var all_neighbors AllNeighbors
 
 	// Sentinel must exceed any reachable objective value. It was previously
@@ -69,8 +69,8 @@ func generate_neighbor_states(cube Cube, objective_function ObjectiveFunction, c
 		for index < count {
 			swapped_cube_state := copy_cube(cube)
 
-			i := randRange(0, 124)
-			j := randRange(i+1, 125)
+			i := rng.intRange(0, 124)
+			j := rng.intRange(i+1, 125)
 
 			initial_coordinate := []int{fd(fd(i, n), n), fd(i, n) % n, i % n}
 			target_coordinate := []int{fd(fd(j, n), n), fd(j, n) % n, j % n}

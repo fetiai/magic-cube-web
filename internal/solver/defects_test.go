@@ -8,13 +8,13 @@ import "testing"
 // data and both children aliased their parents' memory.
 func TestCrossoverDoesNotCorruptParents(t *testing.T) {
 	for range 200 {
-		parent1 := generate_random_cube()
-		parent2 := generate_random_cube()
+		parent1 := generate_random_cube(testRNG())
+		parent2 := generate_random_cube(testRNG())
 
 		before1 := generate_numbers_from_cube(parent1)
 		before2 := generate_numbers_from_cube(parent2)
 
-		crossoverTwoSlices(parent1, parent2)
+		crossoverTwoSlices(testRNG(), parent1, parent2)
 
 		after1 := generate_numbers_from_cube(parent1)
 		after2 := generate_numbers_from_cube(parent2)
@@ -35,10 +35,10 @@ func TestCrossoverDoesNotCorruptParents(t *testing.T) {
 // TestCrossoverChildrenAreIndependent verifies the children do not share
 // backing arrays with each other or with their parents.
 func TestCrossoverChildrenAreIndependent(t *testing.T) {
-	parent1 := generate_random_cube()
-	parent2 := generate_random_cube()
+	parent1 := generate_random_cube(testRNG())
+	parent2 := generate_random_cube(testRNG())
 
-	child1, child2 := crossoverTwoSlices(parent1, parent2)
+	child1, child2 := crossoverTwoSlices(testRNG(), parent1, parent2)
 
 	snapshot := generate_numbers_from_cube(child2)
 	child1[0][0][0] = -999
@@ -52,10 +52,10 @@ func TestCrossoverChildrenAreIndependent(t *testing.T) {
 // two arrangements of 1..125, every child must be another arrangement.
 func TestOrderCrossoverPreservesPermutation(t *testing.T) {
 	for range 500 {
-		parent1 := generate_random_cube()
-		parent2 := generate_random_cube()
+		parent1 := generate_random_cube(testRNG())
+		parent2 := generate_random_cube(testRNG())
 
-		child1, child2 := crossoverTwoSlices(parent1, parent2)
+		child1, child2 := crossoverTwoSlices(testRNG(), parent1, parent2)
 
 		if !isPermutation(generate_numbers_from_cube(child1)) {
 			t.Fatal("child1 is not a permutation of 1..125")
@@ -97,7 +97,7 @@ func TestGeneticProducesValidCubes(t *testing.T) {
 	for _, objective := range []ObjectiveFunction{
 		violated_magic_sum_count, sum_of_magic_sum_differences,
 	} {
-		result := genetic_algorithm(objective, 10, 5)
+		result := genetic_algorithm(testRNG(), objective, 10, 5)
 
 		if len(result.final_best_cube) == 0 {
 			t.Fatal("final_best_cube is empty; the best-value sentinel never matched")
@@ -122,7 +122,7 @@ func TestGeneticProducesValidCubes(t *testing.T) {
 // selection working, the best objective value across generations must not
 // drift worse than the starting population's best by a wide margin.
 func TestSelectionPressure(t *testing.T) {
-	result := genetic_algorithm(violated_magic_sum_count, 20, 8)
+	result := genetic_algorithm(testRNG(), violated_magic_sum_count, 20, 8)
 
 	if len(result.objective_value_plot) != result.iteration+1 {
 		t.Fatalf("objective_value_plot has %d entries, want %d",
@@ -150,22 +150,22 @@ func TestSecondObjectiveDoesNotPanic(t *testing.T) {
 	cube := generate_cube_from_numbers(goldenInput)
 
 	t.Run("steepest_ascent", func(t *testing.T) {
-		steepest_ascent_hill_climbing(cube, sum_of_magic_sum_differences)
+		steepest_ascent_hill_climbing(testRNG(), cube, sum_of_magic_sum_differences)
 	})
 	t.Run("sideways_move", func(t *testing.T) {
-		hill_climbing_with_sideways_move(cube, sum_of_magic_sum_differences, 5)
+		hill_climbing_with_sideways_move(testRNG(), cube, sum_of_magic_sum_differences, 5)
 	})
 	t.Run("random_restart", func(t *testing.T) {
-		random_restart_hill_climbing(cube, sum_of_magic_sum_differences, 1)
+		random_restart_hill_climbing(testRNG(), cube, sum_of_magic_sum_differences, 1)
 	})
 	t.Run("stochastic", func(t *testing.T) {
-		stochastic_hill_climbing(cube, sum_of_magic_sum_differences, 100)
+		stochastic_hill_climbing(testRNG(), cube, sum_of_magic_sum_differences, 100)
 	})
 	t.Run("simulated_annealing", func(t *testing.T) {
-		simulated_annealing(cube, sum_of_magic_sum_differences, 100, 0.99)
+		simulated_annealing(testRNG(), cube, sum_of_magic_sum_differences, 100, 0.99)
 	})
 	t.Run("genetic", func(t *testing.T) {
-		result := genetic_algorithm(sum_of_magic_sum_differences, 10, 3)
+		result := genetic_algorithm(testRNG(), sum_of_magic_sum_differences, 10, 3)
 		if len(result.final_best_cube) == 0 {
 			t.Error("final_best_cube is empty: the sentinel never matched")
 		}
@@ -179,7 +179,7 @@ func TestNeighborCountIsRespected(t *testing.T) {
 	cube := generate_cube_from_numbers(goldenInput)
 
 	for _, count := range []int{1, 7, 100, 1000, 7750} {
-		got := generate_neighbor_states(cube, violated_magic_sum_count, count, false)
+		got := generate_neighbor_states(testRNG(), cube, violated_magic_sum_count, count, false)
 		if len(got.neighbor_states) != count {
 			t.Errorf("count=%d: produced %d neighbours, want exactly %d",
 				count, len(got.neighbor_states), count)
@@ -195,7 +195,7 @@ func TestNeighborCountIsRespected(t *testing.T) {
 // produces every distinct pair: C(125,2) = 7750.
 func TestNeighborEnumerationIsExhaustive(t *testing.T) {
 	cube := generate_cube_from_numbers(goldenInput)
-	got := generate_neighbor_states(cube, violated_magic_sum_count, 7750, false)
+	got := generate_neighbor_states(testRNG(), cube, violated_magic_sum_count, 7750, false)
 
 	if len(got.neighbor_states) != 7750 {
 		t.Fatalf("produced %d neighbours, want 7750", len(got.neighbor_states))

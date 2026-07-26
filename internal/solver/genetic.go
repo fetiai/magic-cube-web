@@ -2,7 +2,6 @@ package solver
 
 import (
 	"math"
-	"math/rand/v2"
 	"time"
 )
 
@@ -59,7 +58,7 @@ func order_crossover(parent1_num, parent2_num []int, start, end int) []int {
 	return child
 }
 
-func crossoverTwoSlices(parent1, parent2 Cube) (Cube, Cube) {
+func crossoverTwoSlices(rng *RNG, parent1, parent2 Cube) (Cube, Cube) {
 	parent1_num := generate_numbers_from_cube(parent1)
 	parent2_num := generate_numbers_from_cube(parent2)
 
@@ -67,8 +66,8 @@ func crossoverTwoSlices(parent1, parent2 Cube) (Cube, Cube) {
 	// 0..size-2 and end from start+1..size-1 keeps the segment non-empty and
 	// proper, so neither child is a straight copy of a parent.
 	size := len(parent1_num)
-	start := rand.IntN(size - 1)
-	end := start + 1 + rand.IntN(size-start-1)
+	start := rng.IntN(size - 1)
+	end := start + 1 + rng.IntN(size-start-1)
 
 	child1_num := order_crossover(parent1_num, parent2_num, start, end)
 	child2_num := order_crossover(parent2_num, parent1_num, start, end)
@@ -105,7 +104,7 @@ type GeneticAlgorithmResult struct {
 	time       int
 }
 
-func genetic_algorithm(objective_function ObjectiveFunction, n_population int, n_iteration int) GeneticAlgorithmResult {
+func genetic_algorithm(rng *RNG, objective_function ObjectiveFunction, n_population int, n_iteration int) GeneticAlgorithmResult {
 
 	// Essential constants
 	var genetic_algorithm_result GeneticAlgorithmResult
@@ -146,8 +145,8 @@ func genetic_algorithm(objective_function ObjectiveFunction, n_population int, n
 
 	for i := range population {
 		_ = i
-		initial_cube = append(initial_cube, generate_random_cube()) // generate n random cubes
-		obj_value_check := objective_function(initial_cube[i])      // check objective value
+		initial_cube = append(initial_cube, generate_random_cube(rng)) // generate n random cubes
+		obj_value_check := objective_function(initial_cube[i])         // check objective value
 		obj_value_sum += obj_value_check
 		if obj_value_check < initial_best_value { //get the best initial value
 			initial_best_value = obj_value_check
@@ -200,7 +199,7 @@ func genetic_algorithm(objective_function ObjectiveFunction, n_population int, n
 		final_cube = []Cube{}
 		for j := range population { // spin wheel (weighted probs)
 			_ = j
-			x := weightedRandomChoiceFloat(fitness_value)
+			x := rng.weightedChoice(fitness_value)
 			// fmt.Printf("x: %d\n", x)
 			final_cube = append(final_cube, current_cube[x]) // from chosen x index using weighted func
 		}
@@ -211,20 +210,20 @@ func genetic_algorithm(objective_function ObjectiveFunction, n_population int, n
 		if isEven(population) {
 			for j := 0; j < population; j += 2 {
 				_ = j
-				child1, child2 := crossoverTwoSlices(final_cube[j], final_cube[j+1])
+				child1, child2 := crossoverTwoSlices(rng, final_cube[j], final_cube[j+1])
 				current_cube = append(current_cube, child1)
 				current_cube = append(current_cube, child2)
 			}
 		} else {
 			for j := 0; j < population-1; j += 2 {
 				_ = j
-				child1, child2 := crossoverTwoSlices(final_cube[j], final_cube[j+1])
+				child1, child2 := crossoverTwoSlices(rng, final_cube[j], final_cube[j+1])
 				current_cube = append(current_cube, child1)
 				current_cube = append(current_cube, child2)
 			}
 			current_cube = append(current_cube, final_cube[population-1])
 
-			child1, child2 := crossoverTwoSlices(final_cube[population-1], final_cube[0])
+			child1, child2 := crossoverTwoSlices(rng, final_cube[population-1], final_cube[0])
 			_ = child2
 			current_cube = append(current_cube, child1)
 		}
@@ -233,13 +232,13 @@ func genetic_algorithm(objective_function ObjectiveFunction, n_population int, n
 		// mutation used: swap between 2 cube of 5*5*5 cubes
 		for j := range population {
 			_ = j
-			x1 := rand.IntN(5)
-			y1 := rand.IntN(5)
-			z1 := rand.IntN(5)
+			x1 := rng.IntN(5)
+			y1 := rng.IntN(5)
+			z1 := rng.IntN(5)
 
-			x2 := rand.IntN(5)
-			y2 := rand.IntN(5)
-			z2 := rand.IntN(5)
+			x2 := rng.IntN(5)
+			y2 := rng.IntN(5)
+			z2 := rng.IntN(5)
 			swapCubeOfCubes(current_cube[j], x1, x2, y1, y2, z1, z2)
 		}
 
