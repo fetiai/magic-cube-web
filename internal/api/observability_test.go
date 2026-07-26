@@ -2,6 +2,7 @@ package api
 
 import (
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -108,5 +109,25 @@ func TestUnknownRouteIsAProblem(t *testing.T) {
 	}
 	if !strings.Contains(string(raw), `"code"`) {
 		t.Errorf("404 is not a problem document: %s", raw)
+	}
+}
+
+// TestRootRedirectsToFrontend checks the service root points a browser at
+// the front end rather than answering with a 404 problem document.
+func TestRootRedirectsToFrontend(t *testing.T) {
+	server := fastServer(t, jobs.Config{Workers: 1})
+
+	request := httptest.NewRequest(http.MethodGet, "/", nil)
+	response, err := server.App().Test(request, fiberTestConfig)
+	if err != nil {
+		t.Fatalf("request failed: %v", err)
+	}
+	defer response.Body.Close()
+
+	if response.StatusCode != http.StatusFound {
+		t.Errorf("status = %d, want 302", response.StatusCode)
+	}
+	if location := response.Header.Get("Location"); location != frontendURL {
+		t.Errorf("Location = %q, want %q", location, frontendURL)
 	}
 }

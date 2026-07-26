@@ -18,6 +18,11 @@ import (
 	"magic-cube/internal/jobs"
 )
 
+// frontendURL is where a browser landing on the service root is sent. The
+// API serves no pages of its own, so the root is only ever reached by a
+// person, and the useful answer for a person is the front end.
+const frontendURL = "https://fetiai.github.io/magic-cube/"
+
 // Config carries the settings the HTTP layer needs.
 type Config struct {
 	Port          int
@@ -127,6 +132,8 @@ func (s *Server) Listen(port int) error {
 }
 
 func (s *Server) routes() {
+	s.app.Get("/", s.handleRoot)
+
 	s.app.Get("/livez", s.handleLive)
 	s.app.Get("/readyz", s.handleReady)
 	s.app.Get("/startupz", s.handleStartup)
@@ -149,6 +156,15 @@ func (s *Server) Shutdown() error {
 
 	s.jobs.Shutdown(s.shutdownGrace)
 	return s.app.ShutdownWithTimeout(s.shutdownGrace)
+}
+
+// handleRoot sends the root to the front end.
+//
+// The redirect is temporary rather than permanent so that changing the front
+// end's address is a deploy, not a fight with every browser cache that has
+// already pinned the old one.
+func (s *Server) handleRoot(c fiber.Ctx) error {
+	return c.Redirect().Status(fiber.StatusFound).To(frontendURL)
 }
 
 func (s *Server) handleAlgorithms(c fiber.Ctx) error {
