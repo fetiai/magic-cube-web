@@ -9,16 +9,16 @@ import (
 // ======== Simulated Annealing ========
 type SimulatedAnnealingResult struct {
 	objective_function_logs []int
-	swap_logs []SwapPair
-	initial_state Cube
-	final_state Cube
-	stuck_iteration int // frekuensi stuck
-	time int
-	not_changed int // delta_E <= 0 tetapi tidak berubah
-	probability_plot []float64 // plot e^delteE/T for visualization purpose
+	swap_logs               []SwapPair
+	initial_state           Cube
+	final_state             Cube
+	stuck_iteration         int // frekuensi stuck
+	time                    int
+	not_changed             int       // delta_E <= 0 tetapi tidak berubah
+	probability_plot        []float64 // plot e^delteE/T for visualization purpose
 }
 
-func schedule_temperature(current_iteration float64, current_temperature float64, cooling_rate float64) float64  {
+func schedule_temperature(current_iteration float64, current_temperature float64, cooling_rate float64) float64 {
 
 	tempValue := current_temperature * math.Pow(cooling_rate, current_iteration)
 	if tempValue < 0.00005 {
@@ -28,7 +28,7 @@ func schedule_temperature(current_iteration float64, current_temperature float64
 }
 
 func simulated_annealing(cube Cube, objective_function ObjectiveFunction, initial_temperature float64, cooling_rate float64) SimulatedAnnealingResult {
-	timeStart := time.Now() // for time elapsed purpose
+	timeStart := time.Now()         // for time elapsed purpose
 	probability_plot := []float64{} // for visualization purpose
 	current_state := copy_cube(cube)
 	stuck_iteration := 0
@@ -55,7 +55,7 @@ func simulated_annealing(cube Cube, objective_function ObjectiveFunction, initia
 		random_neighbor_index := neighbor_states.min_neighbor_index
 		random_neighbor := neighbor_states.neighbor_states[random_neighbor_index]
 		random_neighbor_value := random_neighbor.objective_function_value
-		
+
 		delta_E := float64(current_objective_function - random_neighbor_value)
 		if delta_E > 0 {
 			probability_plot = append(probability_plot, 1)
@@ -78,7 +78,9 @@ func simulated_annealing(cube Cube, objective_function ObjectiveFunction, initia
 				swap_pair.target_coordinate = random_neighbor.target_coordinate
 				swap_logs = append(swap_logs, swap_pair)
 				stuck_iteration += 1
-			} else { tidakBerubah += 1 } // karena lebih buruk dan tidak masuk threshold
+			} else {
+				tidakBerubah += 1
+			} // karena lebih buruk dan tidak masuk threshold
 		}
 		// fmt.Printf("Objective Function Value: %d, Current Iteration: %d, Current Temperature: %f\n", current_objective_function, int(current_iteration), current_temperature)
 		current_iteration += 1
@@ -95,4 +97,3 @@ func simulated_annealing(cube Cube, objective_function ObjectiveFunction, initia
 	simulated_local_result.time = int(timeElapsed.Milliseconds())
 	return simulated_local_result
 }
-

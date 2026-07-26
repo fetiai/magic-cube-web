@@ -3,19 +3,20 @@ package solver
 import "math"
 
 type NeighborState struct {
-    objective_function_value int
-    initial_coordinate []int
-	target_coordinate []int
-	swapped_cube_state Cube
+	objective_function_value int
+	initial_coordinate       []int
+	target_coordinate        []int
+	swapped_cube_state       Cube
 }
 type AllNeighbors struct {
 	min_objective_value int
-	min_neighbor_index int
-	neighbor_states []NeighborState
+	min_neighbor_index  int
+	neighbor_states     []NeighborState
 }
+
 func generate_neighbor_states(cube Cube, objective_function ObjectiveFunction, count int, random_range bool) AllNeighbors {
 	var all_neighbors AllNeighbors
-	
+
 	// Sentinel must exceed any reachable objective value. It was previously
 	// 32767, which holds for violated_magic_sum_count (max 109) but not for
 	// sum_of_magic_sum_differences, whose value can be far larger. When every
@@ -24,7 +25,7 @@ func generate_neighbor_states(cube Cube, objective_function ObjectiveFunction, c
 	min_objective_value := math.MaxInt
 	min_neighbor_index := -1
 	neighbor_states := []NeighborState{}
-	
+
 	index := 0
 	var neighbor_state NeighborState
 
@@ -34,10 +35,12 @@ func generate_neighbor_states(cube Cube, objective_function ObjectiveFunction, c
 		// the inner loop and the intended full exit relied on a second,
 		// unreachable break. Harmless at count = 7750 (exactly C(125,2), so
 		// the cap is never reached), but wrong for any smaller count.
-		enumerate:
+	enumerate:
 		for i := range n * n * n {
-			for j := i + 1; j < n * n * n; j++ {
-				if index >= count { break enumerate }
+			for j := i + 1; j < n*n*n; j++ {
+				if index >= count {
+					break enumerate
+				}
 
 				swapped_cube_state := copy_cube(cube)
 
@@ -68,7 +71,7 @@ func generate_neighbor_states(cube Cube, objective_function ObjectiveFunction, c
 
 			i := randRange(0, 124)
 			j := randRange(i+1, 125)
-			
+
 			initial_coordinate := []int{fd(fd(i, n), n), fd(i, n) % n, i % n}
 			target_coordinate := []int{fd(fd(j, n), n), fd(j, n) % n, j % n}
 			swapped_cube_state[initial_coordinate[0]][initial_coordinate[1]][initial_coordinate[2]], swapped_cube_state[target_coordinate[0]][target_coordinate[1]][target_coordinate[2]] = swapped_cube_state[target_coordinate[0]][target_coordinate[1]][target_coordinate[2]], swapped_cube_state[initial_coordinate[0]][initial_coordinate[1]][initial_coordinate[2]]
@@ -83,7 +86,7 @@ func generate_neighbor_states(cube Cube, objective_function ObjectiveFunction, c
 				min_neighbor_index = index
 			}
 			neighbor_states = append(neighbor_states, neighbor_state)
-			
+
 			index += 1
 		}
 	}
@@ -93,4 +96,3 @@ func generate_neighbor_states(cube Cube, objective_function ObjectiveFunction, c
 	all_neighbors.neighbor_states = neighbor_states
 	return all_neighbors
 }
-

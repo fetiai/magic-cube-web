@@ -6,7 +6,7 @@ import (
 
 func cube_diagonal_sum(face Face) (int, int) { // Count 2 diagonals sum of cube face.
 	first_diagonal_sum, second_diagonal_sum := 0, 0
-	for i := range n { 
+	for i := range n {
 		first_diagonal_sum += face[i][i]
 		second_diagonal_sum += face[i][4-i]
 	}
@@ -16,12 +16,12 @@ func get_all_cube_sum(cube Cube) []int {
 	total_sum := []int{} // row, col, depth, row, col, depth, 30 diagonals, 4 triagonals
 
 	// Row, Column, Depth
-	for i := range n { 
+	for i := range n {
 		for j := range n {
 			row_sum := 0
 			column_sum := 0
 			depth_sum := 0
-			for k := range n { 
+			for k := range n {
 				row_sum += cube[i][j][k]
 				column_sum += cube[i][k][j]
 				depth_sum += cube[k][i][j]
@@ -61,6 +61,7 @@ func get_all_cube_sum(cube Cube) []int {
 
 	return total_sum
 }
+
 /*
 func generate_all_cube_shifts(cube Cube) []Cube {
 	shifts := []Cube{}
@@ -80,8 +81,9 @@ func generate_all_cube_shifts(cube Cube) []Cube {
 	}
 	return shifts
 }
-	*/
+*/
 type ObjectiveFunction func(Cube) int
+
 func violated_magic_sum_count(cube Cube) int {
 	count := 0
 	all_cube_sum := get_all_cube_sum(cube)

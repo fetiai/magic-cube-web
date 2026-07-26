@@ -7,16 +7,16 @@ import (
 // ======== Hill Climbing Algorithms ========
 type SwapPair struct {
 	initial_coordinate []int
-	target_coordinate []int
+	target_coordinate  []int
 }
 
 type LocalSearchResultSteepestAscent struct {
 	objective_function_logs []int
-	swap_logs []SwapPair
-	initial_state Cube
-	final_state Cube
-	time int
-	iteration int
+	swap_logs               []SwapPair
+	initial_state           Cube
+	final_state             Cube
+	time                    int
+	iteration               int
 }
 
 // Steepest Ascent Hill-climbing
@@ -51,7 +51,9 @@ func steepest_ascent_hill_climbing(cube Cube, objective_function ObjectiveFuncti
 
 			// fmt.Println("Objective Function Value:", current_objective_function)
 		}
-		if improved { iteration += 1}
+		if improved {
+			iteration += 1
+		}
 	}
 
 	local_search_result.objective_function_logs = objective_function_logs
@@ -67,12 +69,12 @@ func steepest_ascent_hill_climbing(cube Cube, objective_function ObjectiveFuncti
 
 type LocalSearchResultSidewaysMove struct {
 	objective_function_logs []int
-	swap_logs []SwapPair
-	initial_state Cube
-	final_state Cube
-	max_sideways int
-	time int
-	iteration int
+	swap_logs               []SwapPair
+	initial_state           Cube
+	final_state             Cube
+	max_sideways            int
+	time                    int
+	iteration               int
 }
 
 // Hill-climbing with Sideways Move
@@ -109,7 +111,7 @@ func hill_climbing_with_sideways_move(cube Cube, objective_function ObjectiveFun
 					// fmt.Println("sideways reset!")
 				}
 				current_objective_function = best_neighbor_value
-	
+
 				objective_function_logs = append(objective_function_logs, current_objective_function)
 
 				swap_pair.initial_coordinate = neighbor_states.neighbor_states[best_neighbor_index].initial_coordinate
@@ -121,7 +123,9 @@ func hill_climbing_with_sideways_move(cube Cube, objective_function ObjectiveFun
 				improved = false
 			}
 		}
-		if improved { iteration += 1} // increment iteration
+		if improved {
+			iteration += 1
+		} // increment iteration
 	}
 
 	local_search_result.objective_function_logs = objective_function_logs
@@ -139,13 +143,13 @@ func hill_climbing_with_sideways_move(cube Cube, objective_function ObjectiveFun
 // ======== Random Restart Hill-climbing ========
 type LocalSearchResultRestart struct {
 	objective_function_logs []int
-	swap_logs []SwapPair
-	initial_state Cube
-	final_state Cube
-	max_restart int
-	time int
-	iteration_per_restart []int
-	total_iteration int
+	swap_logs               []SwapPair
+	initial_state           Cube
+	final_state             Cube
+	max_restart             int
+	time                    int
+	iteration_per_restart   []int
+	total_iteration         int
 
 	// A restart replaces the whole cube with a fresh random permutation. That
 	// is a discontinuity, not a swap of two cells, so it appends an objective
@@ -158,8 +162,8 @@ type LocalSearchResultRestart struct {
 	// 125-number cube the search jumped to. Together they let a consumer
 	// reconstruct every intermediate state exactly.
 	restart_boundaries []int
-	restart_states [][]int
-	restart_iteration int
+	restart_states     [][]int
+	restart_iteration  int
 }
 
 func random_restart_hill_climbing(cube Cube, objective_function ObjectiveFunction, max_restart_allowed_input int) LocalSearchResultRestart {
@@ -179,7 +183,7 @@ func random_restart_hill_climbing(cube Cube, objective_function ObjectiveFunctio
 	// fmt.Println("Initial Objective Function Value:", current_objective_function)
 
 	iteration_per_restart_counter := 0
-	for current_objective_function > 0 && restart_iteration < max_restart_allowed + 1{
+	for current_objective_function > 0 && restart_iteration < max_restart_allowed+1 {
 		neighbor_states := generate_neighbor_states(current_state, objective_function, 7750, false)
 		best_neighbor_value := neighbor_states.min_objective_value
 		best_neighbor_index := neighbor_states.min_neighbor_index
@@ -209,7 +213,7 @@ func random_restart_hill_climbing(cube Cube, objective_function ObjectiveFunctio
 			swap_pair.target_coordinate = neighbor_states.neighbor_states[best_neighbor_index].target_coordinate
 			swap_logs = append(swap_logs, swap_pair)
 			iteration_per_restart_counter += 1
-			
+
 		}
 		objective_function_logs = append(objective_function_logs, current_objective_function)
 		// fmt.Println("Objective Function Value:", current_objective_function)
@@ -239,15 +243,15 @@ func random_restart_hill_climbing(cube Cube, objective_function ObjectiveFunctio
 
 type LocalSearchResultStochastic struct {
 	objective_function_logs []int
-	swap_logs []SwapPair
-	initial_state Cube
-	final_state Cube
-	time int
-	iteration int
-	max_iteration int
+	swap_logs               []SwapPair
+	initial_state           Cube
+	final_state             Cube
+	time                    int
+	iteration               int
+	max_iteration           int
 }
 
-func stochastic_hill_climbing(cube Cube, objective_function ObjectiveFunction, max_iteration_allowed int) LocalSearchResultStochastic{
+func stochastic_hill_climbing(cube Cube, objective_function ObjectiveFunction, max_iteration_allowed int) LocalSearchResultStochastic {
 	timeStart := time.Now()
 	max_iteration := max_iteration_allowed
 	current_state := copy_cube(cube)
@@ -266,7 +270,7 @@ func stochastic_hill_climbing(cube Cube, objective_function ObjectiveFunction, m
 		random_neighbor_index := neighbor_states.min_neighbor_index
 		random_neighbor := neighbor_states.neighbor_states[random_neighbor_index]
 		random_neighbor_value := random_neighbor.objective_function_value
-		
+
 		if random_neighbor_value < current_objective_function {
 			current_state = random_neighbor.swapped_cube_state
 			current_objective_function = random_neighbor_value
@@ -291,4 +295,3 @@ func stochastic_hill_climbing(cube Cube, objective_function ObjectiveFunction, m
 	local_search_result.time = int(timeElapsed.Milliseconds())
 	return local_search_result
 }
-
