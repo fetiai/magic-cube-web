@@ -1,15 +1,18 @@
 package api
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
+
+	"time"
 
 	"github.com/gofiber/fiber/v3"
 	"github.com/gofiber/fiber/v3/middleware/cors"
 	"github.com/gofiber/fiber/v3/middleware/recover"
 	"github.com/gofiber/fiber/v3/middleware/requestid"
+
+	"magic-cube/internal/jobs"
 )
 
 // Config carries the settings the HTTP layer needs.
@@ -18,12 +21,14 @@ type Config struct {
 	CORSOrigins  []string
 	MaxBodyBytes int
 	Logger       *slog.Logger
+	Jobs         jobs.Config
 }
 
 // Server owns the Fiber app and the handlers.
 type Server struct {
 	app    *fiber.App
 	logger *slog.Logger
+	jobs   *jobs.Manager
 }
 
 // New builds the HTTP server.
@@ -40,7 +45,11 @@ func New(config Config) *Server {
 		ErrorHandler: errorHandler,
 	})
 
-	server := &Server{app: app, logger: config.Logger}
+	server := &Server{
+		app:    app,
+		logger: config.Logger,
+		jobs:   jobs.New(config.Jobs),
+	}
 
 	app.Use(requestid.New())
 
@@ -70,32 +79,21 @@ func (s *Server) Listen(port int) error {
 func (s *Server) routes() {
 	v1 := s.app.Group("/api/v1")
 	v1.Get("/algorithms", s.handleAlgorithms)
-	v1.Post("/solve", s.handleSolve)
+	v1.Post("/solve", s.handleSubmit)
+	v1.Get("/jobs", s.handleJobList)
+	v1.Get("/jobs/:id", s.handleJobStatus)
+	v1.Get("/jobs/:id/result", s.handleJobResult)
+	v1.Delete("/jobs/:id", s.handleJobCancel)
+}
+
+// Shutdown stops accepting work and drains running jobs.
+func (s *Server) Shutdown(grace time.Duration) error {
+	s.jobs.Shutdown(grace)
+	return s.app.ShutdownWithTimeout(grace)
 }
 
 func (s *Server) handleAlgorithms(c fiber.Ctx) error {
 	return c.JSON(describeAlgorithms())
-}
-
-// handleSolve validates a submission. Execution is handled by the job layer;
-// this establishes that the request is well-formed and would run.
-func (s *Server) handleSolve(c fiber.Ctx) error {
-	var request SolveRequest
-	if err := json.Unmarshal(c.Body(), &request); err != nil {
-		return errMalformedJSON(err.Error())
-	}
-
-	solveRequest, problem := Validate(&request)
-	if problem != nil {
-		return problem
-	}
-
-	return c.Status(fiber.StatusAccepted).JSON(fiber.Map{
-		"algorithm":          solveRequest.Algorithm,
-		"objective_function": solveRequest.Objective,
-		"seed":               solveRequest.Seed,
-		"accepted":           true,
-	})
 }
 
 // errorHandler renders every error as an RFC 9457 problem document, so

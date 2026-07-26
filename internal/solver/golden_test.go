@@ -26,7 +26,7 @@ func isPermutation(numbers []int) bool {
 // regression net for the extraction and for every later change.
 func TestGoldenSteepestAscent(t *testing.T) {
 	cube := generate_cube_from_numbers(goldenInput)
-	result := steepest_ascent_hill_climbing(testRNG(), cube, violated_magic_sum_count)
+	result := steepest_ascent_hill_climbing(testRNG(), nil, cube, violated_magic_sum_count)
 
 	if got, want := len(result.swap_logs), 38; got != want {
 		t.Errorf("swap_logs length = %d, want %d", got, want)
@@ -45,11 +45,11 @@ func TestGoldenSteepestAscent(t *testing.T) {
 
 // TestGoldenIsDeterministic guards the property the golden test relies on.
 func TestGoldenIsDeterministic(t *testing.T) {
-	first := steepest_ascent_hill_climbing(testRNG(),
+	first := steepest_ascent_hill_climbing(testRNG(), nil,
 		generate_cube_from_numbers(goldenInput), violated_magic_sum_count)
 
 	for i := range 3 {
-		next := steepest_ascent_hill_climbing(testRNG(),
+		next := steepest_ascent_hill_climbing(testRNG(), nil,
 			generate_cube_from_numbers(goldenInput), violated_magic_sum_count)
 
 		if len(next.objective_function_logs) != len(first.objective_function_logs) {
@@ -77,11 +77,11 @@ func TestGoldenIsDeterministic(t *testing.T) {
 func TestLogInvariant(t *testing.T) {
 	cube := generate_cube_from_numbers(goldenInput)
 
-	steepest := steepest_ascent_hill_climbing(testRNG(), cube, violated_magic_sum_count)
-	sideways := hill_climbing_with_sideways_move(testRNG(), cube, violated_magic_sum_count, 10)
-	restart := random_restart_hill_climbing(testRNG(), cube, violated_magic_sum_count, 2)
-	stochastic := stochastic_hill_climbing(testRNG(), cube, violated_magic_sum_count, 200)
-	annealing := simulated_annealing(testRNG(), cube, violated_magic_sum_count, 100, 0.99)
+	steepest := steepest_ascent_hill_climbing(testRNG(), nil, cube, violated_magic_sum_count)
+	sideways := hill_climbing_with_sideways_move(testRNG(), nil, cube, violated_magic_sum_count, 10)
+	restart := random_restart_hill_climbing(testRNG(), nil, cube, violated_magic_sum_count, 2)
+	stochastic := stochastic_hill_climbing(testRNG(), nil, cube, violated_magic_sum_count, 200)
+	annealing := simulated_annealing(testRNG(), nil, cube, violated_magic_sum_count, 100, 0.99)
 
 	tests := []struct {
 		name string
@@ -122,11 +122,11 @@ func TestFinalStateIsPermutation(t *testing.T) {
 		name  string
 		final Cube
 	}{
-		{"steepest_ascent", steepest_ascent_hill_climbing(testRNG(), cube, violated_magic_sum_count).final_state},
-		{"sideways_move", hill_climbing_with_sideways_move(testRNG(), cube, violated_magic_sum_count, 10).final_state},
-		{"random_restart", random_restart_hill_climbing(testRNG(), cube, violated_magic_sum_count, 2).final_state},
-		{"stochastic", stochastic_hill_climbing(testRNG(), cube, violated_magic_sum_count, 200).final_state},
-		{"simulated_annealing", simulated_annealing(testRNG(), cube, violated_magic_sum_count, 100, 0.99).final_state},
+		{"steepest_ascent", steepest_ascent_hill_climbing(testRNG(), nil, cube, violated_magic_sum_count).final_state},
+		{"sideways_move", hill_climbing_with_sideways_move(testRNG(), nil, cube, violated_magic_sum_count, 10).final_state},
+		{"random_restart", random_restart_hill_climbing(testRNG(), nil, cube, violated_magic_sum_count, 2).final_state},
+		{"stochastic", stochastic_hill_climbing(testRNG(), nil, cube, violated_magic_sum_count, 200).final_state},
+		{"simulated_annealing", simulated_annealing(testRNG(), nil, cube, violated_magic_sum_count, 100, 0.99).final_state},
 	}
 
 	for _, tc := range tests {

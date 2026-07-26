@@ -104,7 +104,7 @@ type GeneticAlgorithmResult struct {
 	time       int
 }
 
-func genetic_algorithm(rng *RNG, objective_function ObjectiveFunction, n_population int, n_iteration int) GeneticAlgorithmResult {
+func genetic_algorithm(rng *RNG, control *runControl, objective_function ObjectiveFunction, n_population int, n_iteration int) GeneticAlgorithmResult {
 
 	// Essential constants
 	var genetic_algorithm_result GeneticAlgorithmResult
@@ -163,8 +163,15 @@ func genetic_algorithm(rng *RNG, objective_function ObjectiveFunction, n_populat
 	// ===== initial max objective value plot ======
 	objective_value_plot = append(objective_value_plot, initial_best_value)
 
+	// The best value seen so far, reported as progress while the run is in
+	// flight. It starts at the initial population's best.
+	current_best_objective := initial_best_value
+
 	// ===== Start of Iterations ======
 	for i := range iteration {
+		if control.tick(current_best_objective) {
+			break
+		}
 		_ = i
 		obj_value_sum = 0
 		// initial preparation for iterations
@@ -255,6 +262,7 @@ func genetic_algorithm(rng *RNG, objective_function ObjectiveFunction, n_populat
 		avg_objective_value = append(avg_objective_value, obj_value_sum/population)
 
 		objective_value_plot = append(objective_value_plot, current_best_value)
+		current_best_objective = current_best_value
 
 		// Preparation to next iteration
 		// Copy final into current

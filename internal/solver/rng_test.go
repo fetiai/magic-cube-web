@@ -35,22 +35,22 @@ func signatureFor(t *testing.T, algorithm string, seed int64) []int {
 
 	switch algorithm {
 	case "steepest_ascent":
-		r := steepest_ascent_hill_climbing(rng, cube, violated_magic_sum_count)
+		r := steepest_ascent_hill_climbing(rng, nil, cube, violated_magic_sum_count)
 		return runSignature(r.objective_function_logs, r.swap_logs, r.final_state)
 	case "sideways_move":
-		r := hill_climbing_with_sideways_move(rng, cube, violated_magic_sum_count, 5)
+		r := hill_climbing_with_sideways_move(rng, nil, cube, violated_magic_sum_count, 5)
 		return runSignature(r.objective_function_logs, r.swap_logs, r.final_state)
 	case "random_restart":
-		r := random_restart_hill_climbing(rng, cube, violated_magic_sum_count, 1)
+		r := random_restart_hill_climbing(rng, nil, cube, violated_magic_sum_count, 1)
 		return runSignature(r.objective_function_logs, r.swap_logs, r.final_state)
 	case "stochastic":
-		r := stochastic_hill_climbing(rng, cube, violated_magic_sum_count, 300)
+		r := stochastic_hill_climbing(rng, nil, cube, violated_magic_sum_count, 300)
 		return runSignature(r.objective_function_logs, r.swap_logs, r.final_state)
 	case "simulated_annealing":
-		r := simulated_annealing(rng, cube, violated_magic_sum_count, 100, 0.99)
+		r := simulated_annealing(rng, nil, cube, violated_magic_sum_count, 100, 0.99)
 		return runSignature(r.objective_function_logs, r.swap_logs, r.final_state)
 	case "genetic":
-		r := genetic_algorithm(rng, violated_magic_sum_count, 12, 5)
+		r := genetic_algorithm(rng, nil, violated_magic_sum_count, 12, 5)
 		return runSignature(r.objective_value_plot, nil, r.final_best_cube)
 	}
 	t.Fatalf("unknown algorithm %q", algorithm)

@@ -97,7 +97,7 @@ func TestGeneticProducesValidCubes(t *testing.T) {
 	for _, objective := range []ObjectiveFunction{
 		violated_magic_sum_count, sum_of_magic_sum_differences,
 	} {
-		result := genetic_algorithm(testRNG(), objective, 10, 5)
+		result := genetic_algorithm(testRNG(), nil, objective, 10, 5)
 
 		if len(result.final_best_cube) == 0 {
 			t.Fatal("final_best_cube is empty; the best-value sentinel never matched")
@@ -122,7 +122,7 @@ func TestGeneticProducesValidCubes(t *testing.T) {
 // selection working, the best objective value across generations must not
 // drift worse than the starting population's best by a wide margin.
 func TestSelectionPressure(t *testing.T) {
-	result := genetic_algorithm(testRNG(), violated_magic_sum_count, 20, 8)
+	result := genetic_algorithm(testRNG(), nil, violated_magic_sum_count, 20, 8)
 
 	if len(result.objective_value_plot) != result.iteration+1 {
 		t.Fatalf("objective_value_plot has %d entries, want %d",
@@ -150,22 +150,22 @@ func TestSecondObjectiveDoesNotPanic(t *testing.T) {
 	cube := generate_cube_from_numbers(goldenInput)
 
 	t.Run("steepest_ascent", func(t *testing.T) {
-		steepest_ascent_hill_climbing(testRNG(), cube, sum_of_magic_sum_differences)
+		steepest_ascent_hill_climbing(testRNG(), nil, cube, sum_of_magic_sum_differences)
 	})
 	t.Run("sideways_move", func(t *testing.T) {
-		hill_climbing_with_sideways_move(testRNG(), cube, sum_of_magic_sum_differences, 5)
+		hill_climbing_with_sideways_move(testRNG(), nil, cube, sum_of_magic_sum_differences, 5)
 	})
 	t.Run("random_restart", func(t *testing.T) {
-		random_restart_hill_climbing(testRNG(), cube, sum_of_magic_sum_differences, 1)
+		random_restart_hill_climbing(testRNG(), nil, cube, sum_of_magic_sum_differences, 1)
 	})
 	t.Run("stochastic", func(t *testing.T) {
-		stochastic_hill_climbing(testRNG(), cube, sum_of_magic_sum_differences, 100)
+		stochastic_hill_climbing(testRNG(), nil, cube, sum_of_magic_sum_differences, 100)
 	})
 	t.Run("simulated_annealing", func(t *testing.T) {
-		simulated_annealing(testRNG(), cube, sum_of_magic_sum_differences, 100, 0.99)
+		simulated_annealing(testRNG(), nil, cube, sum_of_magic_sum_differences, 100, 0.99)
 	})
 	t.Run("genetic", func(t *testing.T) {
-		result := genetic_algorithm(testRNG(), sum_of_magic_sum_differences, 10, 3)
+		result := genetic_algorithm(testRNG(), nil, sum_of_magic_sum_differences, 10, 3)
 		if len(result.final_best_cube) == 0 {
 			t.Error("final_best_cube is empty: the sentinel never matched")
 		}

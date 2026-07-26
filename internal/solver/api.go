@@ -218,10 +218,20 @@ func IsPermutation(numbers []int) bool {
 // the rules. Running with unvalidated input can panic or loop forever, which
 // is why validation is a precondition rather than something Run repeats.
 func Run(ctx context.Context, request Request) (*Result, error) {
+	return RunWithProgress(ctx, request, nil)
+}
+
+// RunWithProgress is Run with periodic progress reporting. onProgress is
+// called from the goroutine running the search, so it must not block.
+func RunWithProgress(ctx context.Context, request Request, onProgress ProgressFunc) (*Result, error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
 	if err := ctx.Err(); err != nil {
 		return nil, ErrCancelled
 	}
 
+	control := newRunControl(ctx, onProgress, boundOf(request))
 	rng := NewRNG(request.Seed)
 	objective := request.Objective.function()
 
@@ -243,18 +253,18 @@ func Run(ctx context.Context, request Request) (*Result, error) {
 
 	switch request.Algorithm {
 	case SteepestAscent:
-		r := steepest_ascent_hill_climbing(rng, cube, objective)
+		r := steepest_ascent_hill_climbing(rng, control, cube, objective)
 		fillCommon(result, r.objective_function_logs, r.swap_logs, r.initial_state, r.final_state, r.time)
 		result.Iteration = r.iteration
 
 	case SidewaysMove:
-		r := hill_climbing_with_sideways_move(rng, cube, objective, *request.Params.MaxSideways)
+		r := hill_climbing_with_sideways_move(rng, control, cube, objective, *request.Params.MaxSideways)
 		fillCommon(result, r.objective_function_logs, r.swap_logs, r.initial_state, r.final_state, r.time)
 		result.Iteration = r.iteration
 		result.Details.MaxSideways = intPtr(r.max_sideways)
 
 	case RandomRestart:
-		r := random_restart_hill_climbing(rng, cube, objective, *request.Params.MaxRestart)
+		r := random_restart_hill_climbing(rng, control, cube, objective, *request.Params.MaxRestart)
 		fillCommon(result, r.objective_function_logs, r.swap_logs, r.initial_state, r.final_state, r.time)
 		result.Iteration = r.total_iteration
 		result.Details.MaxRestart = intPtr(r.max_restart)
@@ -265,13 +275,13 @@ func Run(ctx context.Context, request Request) (*Result, error) {
 		result.Details.RestartStates = r.restart_states
 
 	case Stochastic:
-		r := stochastic_hill_climbing(rng, cube, objective, *request.Params.MaxIteration)
+		r := stochastic_hill_climbing(rng, control, cube, objective, *request.Params.MaxIteration)
 		fillCommon(result, r.objective_function_logs, r.swap_logs, r.initial_state, r.final_state, r.time)
 		result.Iteration = r.iteration
 		result.Details.MaxIteration = intPtr(r.max_iteration)
 
 	case SimulatedAnnealing:
-		r := simulated_annealing(rng, cube, objective,
+		r := simulated_annealing(rng, control, cube, objective,
 			*request.Params.InitialTemperature, *request.Params.CoolingRate)
 		fillCommon(result, r.objective_function_logs, r.swap_logs, r.initial_state, r.final_state, r.time)
 		// Annealing never stores an iteration count; the probability plot
@@ -282,7 +292,7 @@ func Run(ctx context.Context, request Request) (*Result, error) {
 		result.Details.ProbabilityPlot = r.probability_plot
 
 	case Genetic:
-		r := genetic_algorithm(rng, objective,
+		r := genetic_algorithm(rng, control, objective,
 			*request.Params.Population, *request.Params.Generations)
 		result.InitialState = generate_numbers_from_cube(r.initial_best_cube)
 		result.FinalState = generate_numbers_from_cube(r.final_best_cube)
@@ -302,12 +312,40 @@ func Run(ctx context.Context, request Request) (*Result, error) {
 		return nil, fmt.Errorf("solver: unknown algorithm %q", request.Algorithm)
 	}
 
+	// A cancelled run is reported as cancelled rather than as a result. The
+	// partial trajectory it collected is real, but presenting it as a
+	// finished search would misrepresent what happened.
+	if control.wasCancelled() {
+		return nil, ErrCancelled
+	}
+
 	result.Solved = result.FinalValue == 0
 
 	if err := validateResult(result); err != nil {
 		return nil, err
 	}
 	return result, nil
+}
+
+// boundOf reports the iteration count a run is bounded by, or zero when it
+// has no bound. Steepest ascent and sideways move stop at a local optimum,
+// so no denominator exists and progress can only be indeterminate.
+func boundOf(request Request) int {
+	switch request.Algorithm {
+	case Stochastic:
+		if request.Params.MaxIteration != nil {
+			return *request.Params.MaxIteration
+		}
+	case Genetic:
+		if request.Params.Generations != nil {
+			return *request.Params.Generations
+		}
+	case RandomRestart:
+		if request.Params.MaxRestart != nil {
+			return *request.Params.MaxRestart + 1
+		}
+	}
+	return 0
 }
 
 func fillCommon(result *Result, logs []int, swaps []SwapPair, initial, final Cube, durationMS int) {

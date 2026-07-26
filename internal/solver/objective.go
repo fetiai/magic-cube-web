@@ -63,24 +63,24 @@ func get_all_cube_sum(cube Cube) []int {
 }
 
 /*
-func generate_all_cube_shifts(cube Cube) []Cube {
-	shifts := []Cube{}
-	current_cube := copy_cube(cube)
-	for i := range 3 {
-		for j := range 3 {
-			shifts = append(shifts, current_cube)
-			current_cube = cube_shift_y(current_cube)
-			_ = j
+	func generate_all_cube_shifts(cube Cube) []Cube {
+		shifts := []Cube{}
+		current_cube := copy_cube(cube)
+		for i := range 3 {
+			for j := range 3 {
+				shifts = append(shifts, current_cube)
+				current_cube = cube_shift_y(current_cube)
+				_ = j
+			}
+			current_cube = copy_cube(cube)
+			for k:= in range i+1 {
+				current_cube = cube_shift_x(cube)
+				_ = k
+			}
+			_ = i
 		}
-		current_cube = copy_cube(cube)
-		for k:= in range i+1 {
-			current_cube = cube_shift_x(cube)
-			_ = k
-		}
-		_ = i
+		return shifts
 	}
-	return shifts
-}
 */
 type ObjectiveFunction func(Cube) int
 

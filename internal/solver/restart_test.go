@@ -6,7 +6,7 @@ import "testing"
 // boundary and one recorded state per restart performed.
 func TestRestartBoundariesAreConsistent(t *testing.T) {
 	cube := generate_cube_from_numbers(goldenInput)
-	result := random_restart_hill_climbing(testRNG(), cube, violated_magic_sum_count, 3)
+	result := random_restart_hill_climbing(testRNG(), nil, cube, violated_magic_sum_count, 3)
 
 	if got, want := len(result.restart_boundaries), result.restart_iteration; got != want {
 		t.Errorf("restart_boundaries has %d entries, want %d (one per restart)", got, want)
@@ -42,7 +42,7 @@ func TestRestartBoundariesAreConsistent(t *testing.T) {
 // animatable despite restarts not being expressible as swaps.
 func TestRestartTrajectoryReplays(t *testing.T) {
 	cube := generate_cube_from_numbers(goldenInput)
-	result := random_restart_hill_climbing(testRNG(), cube, violated_magic_sum_count, 3)
+	result := random_restart_hill_climbing(testRNG(), nil, cube, violated_magic_sum_count, 3)
 
 	boundaries := map[int]int{} // log index -> restart index
 	for i, b := range result.restart_boundaries {
@@ -96,7 +96,7 @@ func TestRestartTrajectoryReplays(t *testing.T) {
 // scrubber: every log entry is either the initial value, a swap, or a restart.
 func TestRestartLogRelation(t *testing.T) {
 	cube := generate_cube_from_numbers(goldenInput)
-	result := random_restart_hill_climbing(testRNG(), cube, violated_magic_sum_count, 3)
+	result := random_restart_hill_climbing(testRNG(), nil, cube, violated_magic_sum_count, 3)
 
 	got := len(result.objective_function_logs)
 	want := len(result.swap_logs) + len(result.restart_boundaries) + 1

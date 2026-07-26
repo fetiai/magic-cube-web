@@ -26,7 +26,7 @@ func schedule_temperature(current_iteration float64, current_temperature float64
 	return tempValue
 }
 
-func simulated_annealing(rng *RNG, cube Cube, objective_function ObjectiveFunction, initial_temperature float64, cooling_rate float64) SimulatedAnnealingResult {
+func simulated_annealing(rng *RNG, control *runControl, cube Cube, objective_function ObjectiveFunction, initial_temperature float64, cooling_rate float64) SimulatedAnnealingResult {
 	timeStart := time.Now()         // for time elapsed purpose
 	probability_plot := []float64{} // for visualization purpose
 	current_state := copy_cube(cube)
@@ -44,6 +44,9 @@ func simulated_annealing(rng *RNG, cube Cube, objective_function ObjectiveFuncti
 	tidakBerubah := 0 // cek deltaE < 0 tetapi tidak berpindah
 	// for current_iteration < max_iteration && current_objective_function > 0 {
 	for current_temperature > 0.0 && current_objective_function > 0 {
+		if control.tick(current_objective_function) {
+			break
+		}
 		current_temperature = schedule_temperature(current_iteration, current_temperature, cooling_rate)
 		// fmt.Printf("Current Temperature: %f\n", current_temperature)
 		// fmt.Println(temperature)

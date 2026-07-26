@@ -20,7 +20,7 @@ type LocalSearchResultSteepestAscent struct {
 }
 
 // Steepest Ascent Hill-climbing
-func steepest_ascent_hill_climbing(rng *RNG, cube Cube, objective_function ObjectiveFunction) LocalSearchResultSteepestAscent {
+func steepest_ascent_hill_climbing(rng *RNG, control *runControl, cube Cube, objective_function ObjectiveFunction) LocalSearchResultSteepestAscent {
 	timeStart := time.Now()
 	current_state := copy_cube(cube)
 	iteration := 0 // iteration counter
@@ -35,6 +35,9 @@ func steepest_ascent_hill_climbing(rng *RNG, cube Cube, objective_function Objec
 
 	improved := true
 	for improved && current_objective_function > 0 {
+		if control.tick(current_objective_function) {
+			break
+		}
 		neighbor_states := generate_neighbor_states(rng, current_state, objective_function, 7750, false)
 		best_neighbor_value := neighbor_states.min_objective_value
 		best_neighbor_index := neighbor_states.min_neighbor_index
@@ -78,7 +81,7 @@ type LocalSearchResultSidewaysMove struct {
 }
 
 // Hill-climbing with Sideways Move
-func hill_climbing_with_sideways_move(rng *RNG, cube Cube, objective_function ObjectiveFunction, max_sideways_allowed int) LocalSearchResultSidewaysMove {
+func hill_climbing_with_sideways_move(rng *RNG, control *runControl, cube Cube, objective_function ObjectiveFunction, max_sideways_allowed int) LocalSearchResultSidewaysMove {
 	timeStart := time.Now()
 	max_sideways := max_sideways_allowed
 	current_state := copy_cube(cube)
@@ -95,6 +98,9 @@ func hill_climbing_with_sideways_move(rng *RNG, cube Cube, objective_function Ob
 	improved := true
 
 	for improved && current_objective_function > 0 {
+		if control.tick(current_objective_function) {
+			break
+		}
 		neighbor_states := generate_neighbor_states(rng, current_state, objective_function, 7750, false)
 		best_neighbor_value := neighbor_states.min_objective_value
 		best_neighbor_index := neighbor_states.min_neighbor_index
@@ -166,7 +172,7 @@ type LocalSearchResultRestart struct {
 	restart_iteration  int
 }
 
-func random_restart_hill_climbing(rng *RNG, cube Cube, objective_function ObjectiveFunction, max_restart_allowed_input int) LocalSearchResultRestart {
+func random_restart_hill_climbing(rng *RNG, control *runControl, cube Cube, objective_function ObjectiveFunction, max_restart_allowed_input int) LocalSearchResultRestart {
 	timeStart := time.Now()
 	current_state := copy_cube(cube)
 	max_restart_allowed := max_restart_allowed_input
@@ -184,6 +190,9 @@ func random_restart_hill_climbing(rng *RNG, cube Cube, objective_function Object
 
 	iteration_per_restart_counter := 0
 	for current_objective_function > 0 && restart_iteration < max_restart_allowed+1 {
+		if control.tick(current_objective_function) {
+			break
+		}
 		neighbor_states := generate_neighbor_states(rng, current_state, objective_function, 7750, false)
 		best_neighbor_value := neighbor_states.min_objective_value
 		best_neighbor_index := neighbor_states.min_neighbor_index
@@ -251,7 +260,7 @@ type LocalSearchResultStochastic struct {
 	max_iteration           int
 }
 
-func stochastic_hill_climbing(rng *RNG, cube Cube, objective_function ObjectiveFunction, max_iteration_allowed int) LocalSearchResultStochastic {
+func stochastic_hill_climbing(rng *RNG, control *runControl, cube Cube, objective_function ObjectiveFunction, max_iteration_allowed int) LocalSearchResultStochastic {
 	timeStart := time.Now()
 	max_iteration := max_iteration_allowed
 	current_state := copy_cube(cube)
@@ -266,6 +275,9 @@ func stochastic_hill_climbing(rng *RNG, cube Cube, objective_function ObjectiveF
 	// fmt.Printf("Objective Function Value: %d, Current Iteration: %d\n", current_objective_function, current_iteration)
 
 	for current_iteration < max_iteration && current_objective_function > 0 {
+		if control.tick(current_objective_function) {
+			break
+		}
 		neighbor_states := generate_neighbor_states(rng, current_state, objective_function, 1, true)
 		random_neighbor_index := neighbor_states.min_neighbor_index
 		random_neighbor := neighbor_states.neighbor_states[random_neighbor_index]
