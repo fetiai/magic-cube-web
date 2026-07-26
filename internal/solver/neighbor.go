@@ -1,5 +1,7 @@
 package solver
 
+import "math"
+
 type NeighborState struct {
     objective_function_value int
     initial_coordinate []int
@@ -14,7 +16,12 @@ type AllNeighbors struct {
 func generate_neighbor_states(cube Cube, objective_function ObjectiveFunction, count int, random_range bool) AllNeighbors {
 	var all_neighbors AllNeighbors
 	
-	min_objective_value := 32767 // max int16
+	// Sentinel must exceed any reachable objective value. It was previously
+	// 32767, which holds for violated_magic_sum_count (max 109) but not for
+	// sum_of_magic_sum_differences, whose value can be far larger. When every
+	// neighbour scored above the sentinel, min_neighbor_index stayed -1 and
+	// callers that index directly into neighbor_states panicked.
+	min_objective_value := math.MaxInt
 	min_neighbor_index := -1
 	neighbor_states := []NeighborState{}
 	
@@ -22,11 +29,15 @@ func generate_neighbor_states(cube Cube, objective_function ObjectiveFunction, c
 	var neighbor_state NeighborState
 
 	if !random_range { // Undefined random range -> 7750 successors
-		innerLoop:
+		// The labels here were previously inverted: the outer loop was
+		// labelled innerLoop and vice versa, so "break outerLoop" left only
+		// the inner loop and the intended full exit relied on a second,
+		// unreachable break. Harmless at count = 7750 (exactly C(125,2), so
+		// the cap is never reached), but wrong for any smaller count.
+		enumerate:
 		for i := range n * n * n {
-			outerLoop:
 			for j := i + 1; j < n * n * n; j++ {
-				if index >= count { break }
+				if index >= count { break enumerate }
 
 				swapped_cube_state := copy_cube(cube)
 
@@ -47,9 +58,8 @@ func generate_neighbor_states(cube Cube, objective_function ObjectiveFunction, c
 
 				index += 1
 				if index >= count {
-					break outerLoop
-					break innerLoop
-				}  
+					break enumerate
+				}
 			}
 		}
 	} else { // Defined random range -> n successors

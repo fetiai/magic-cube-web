@@ -1,20 +1,41 @@
 package solver
 
 import (
+	"math"
 	"math/rand/v2"
 	"slices"
 	"time"
 )
 
 // ======== Genetic Algorithm ========
+
+// copy_population deep-copies a slice of cubes. slices.Clone is shallow: it
+// copies the outer slice header only, so every cube would keep sharing its
+// backing arrays. Mutation swaps cells in place, so those edits leaked
+// across the initial, current and final populations and the reported
+// initial state did not reflect the true starting population.
+func copy_population(cubes []Cube) []Cube {
+	copied := make([]Cube, len(cubes))
+	for i := range cubes {
+		copied[i] = copy_cube(cubes[i])
+	}
+	return copied
+}
+
 func crossoverTwoSlices(parent1, parent2 Cube) (Cube, Cube) {
 	parent1_num := generate_numbers_from_cube(parent1)
 	parent2_num := generate_numbers_from_cube(parent2)
 
-	// crossover
-	crossover_point := rand.IntN(125)
-	child1_num := append(parent1_num[:crossover_point], parent2_num[crossover_point:]...)
-	child2_num := append(parent2_num[:crossover_point], parent1_num[crossover_point:]...)
+	// Crossover point is drawn from 1..124 rather than 0..124: a point of 0
+	// makes both children straight copies of the parents.
+	crossover_point := rand.IntN(n*n*n-1) + 1
+
+	// slices.Concat allocates fresh backing arrays. Using append on a
+	// re-slice of parent1_num instead would write in place, because that
+	// slice has spare capacity, corrupting the parent before the second
+	// child reads it and leaving both children aliasing the same memory.
+	child1_num := slices.Concat(parent1_num[:crossover_point], parent2_num[crossover_point:])
+	child2_num := slices.Concat(parent2_num[:crossover_point], parent1_num[crossover_point:])
 
 	// generate child cubes
 	child1 := generate_cube_from_numbers(child1_num)
@@ -56,15 +77,22 @@ func genetic_algorithm(objective_function ObjectiveFunction, n_population int, n
 	population := n_population
 	iteration := n_iteration
 	
+	// The best-value sentinels below must exceed any reachable objective
+	// value. They were previously 999, which happens to work for
+	// violated_magic_sum_count (max 109) but not for
+	// sum_of_magic_sum_differences. When every candidate scored above the
+	// sentinel, the best cube was never assigned and stayed an empty Cube{},
+	// panicking on the next index.
+
 	// initial state (constant) -> consists of n_population cubes
 	initial_cube := []Cube{}
 	initial_best_cube := Cube{}
-	initial_best_value := 999
+	initial_best_value := math.MaxInt
 
 	// final state (always treat the last) -> consists of n_population cubes
 	final_cube := []Cube{}
 	final_best_cube := Cube{}
-	final_best_value := 999
+	final_best_value := math.MaxInt
 
 	objective_value_plot := []int{} // for visualization: plot of the best value of every iteration
 	avg_objective_value := []int{} // for visualization: average of the value of every iteration
@@ -95,7 +123,7 @@ func genetic_algorithm(objective_function ObjectiveFunction, n_population int, n
 	avg_objective_value = append(avg_objective_value, obj_value_sum / population)
 
 	// deep copy initial_cube into current_cube
-	current_cube = slices.Clone(initial_cube)
+	current_cube = copy_population(initial_cube)
 
 	// ===== initial max objective value plot ======
 	objective_value_plot = append(objective_value_plot, initial_best_value)
@@ -105,7 +133,7 @@ func genetic_algorithm(objective_function ObjectiveFunction, n_population int, n
 		_ = i
 		obj_value_sum = 0
 		// initial preparation for iterations
-		current_best_value := 999
+		current_best_value := math.MaxInt
 		fitness_sum := 0.0
 		// best_objective_value = 999
 		n_objective_value := []int{}
@@ -126,8 +154,14 @@ func genetic_algorithm(objective_function ObjectiveFunction, n_population int, n
 			fitness_value[j] /= fitness_sum
 		}
 
-		final_cube = []Cube{}
 		// ===== Selection using weightedRandomChoiceFloat =====
+		// final_cube must be emptied before selection appends to it. It still
+		// holds the previous generation, carried over at the end of the last
+		// iteration, and crossover below reads indices 0..population-1. Without
+		// this reset the selected parents land at population..2*population-1
+		// and are never read, so from the second generation onward selection
+		// had no effect and the search ran with no selection pressure at all.
+		final_cube = []Cube{}
 		for j := range population { // spin wheel (weighted probs)
 			_ = j
 			x := weightedRandomChoiceFloat(fitness_value)
@@ -190,9 +224,7 @@ func genetic_algorithm(objective_function ObjectiveFunction, n_population int, n
 		// Preparation to next iteration
 		// Copy final into current
 		// Free up final state
-		final_cube = []Cube{}
-		_ = final_cube
-		final_cube = slices.Clone(current_cube)
+		final_cube = copy_population(current_cube)
 	}
 
 	// Put final best cube after all iterations finished
