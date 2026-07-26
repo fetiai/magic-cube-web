@@ -22,8 +22,19 @@ var (
 	ErrShuttingDown   = errors.New("jobs: server is shutting down")
 )
 
+// Observer receives job outcomes, so the HTTP layer can count them without
+// the job package needing to know about metrics.
+type Observer interface {
+	JobSucceeded(durationMS int)
+	JobFailed()
+	JobCancelled()
+}
+
 // Config tunes the manager.
 type Config struct {
+	// Observer is notified as jobs finish. Optional.
+	Observer Observer
+
 	// Workers is how many searches run at once. The work is CPU-bound with
 	// no I/O to overlap, so this is sized from cores rather than from
 	// expected concurrency: oversubscribing turns one slow run into several.
@@ -261,6 +272,9 @@ func (m *Manager) run(job *Job, worker int) {
 	switch {
 	case err == nil:
 		job.markSucceeded(result)
+		if m.config.Observer != nil {
+			m.config.Observer.JobSucceeded(result.DurationMS)
+		}
 		m.config.Logger.Info("job succeeded",
 			"job_id", job.ID(),
 			"algorithm", job.request.Algorithm,
@@ -274,14 +288,23 @@ func (m *Manager) run(job *Job, worker int) {
 		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
 			job.markFailed(FailureTimeout,
 				fmt.Sprintf("the search exceeded the %s limit", m.config.JobTimeout))
+			if m.config.Observer != nil {
+				m.config.Observer.JobFailed()
+			}
 			m.config.Logger.Warn("job timed out",
 				"job_id", job.ID(), "limit", m.config.JobTimeout)
 		} else {
 			job.markCancelled()
+			if m.config.Observer != nil {
+				m.config.Observer.JobCancelled()
+			}
 		}
 
 	default:
 		job.markFailed(FailureInternal, err.Error())
+		if m.config.Observer != nil {
+			m.config.Observer.JobFailed()
+		}
 		m.config.Logger.Error("job failed", "job_id", job.ID(), "error", err)
 	}
 }

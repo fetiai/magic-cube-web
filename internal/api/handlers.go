@@ -64,8 +64,10 @@ func (s *Server) handleSubmit(c fiber.Ctx) error {
 
 	job, err := s.jobs.Submit(solveRequest)
 	if err != nil {
+		s.metrics.rejected.Add(1)
 		return submitError(err)
 	}
+	s.metrics.submitted.Add(1)
 
 	snapshot := job.Snapshot()
 	c.Set("Location", "/api/v1/jobs/"+snapshot.ID)

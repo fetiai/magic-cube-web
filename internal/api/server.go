@@ -4,11 +4,14 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-
+	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/gofiber/fiber/v3"
+	"github.com/gofiber/fiber/v3/middleware/compress"
 	"github.com/gofiber/fiber/v3/middleware/cors"
+	"github.com/gofiber/fiber/v3/middleware/limiter"
 	"github.com/gofiber/fiber/v3/middleware/recover"
 	"github.com/gofiber/fiber/v3/middleware/requestid"
 
@@ -17,11 +20,17 @@ import (
 
 // Config carries the settings the HTTP layer needs.
 type Config struct {
-	Port         int
-	CORSOrigins  []string
-	MaxBodyBytes int
-	Logger       *slog.Logger
-	Jobs         jobs.Config
+	Port          int
+	CORSOrigins   []string
+	MaxBodyBytes  int
+	RateLimit     int
+	ShutdownGrace time.Duration
+
+	LogLevel  slog.Level
+	LogFormat string
+
+	Logger *slog.Logger
+	Jobs   jobs.Config
 }
 
 // Server owns the Fiber app and the handlers.
@@ -29,6 +38,12 @@ type Server struct {
 	app    *fiber.App
 	logger *slog.Logger
 	jobs   *jobs.Manager
+
+	metrics   metrics
+	startedAt time.Time
+	draining  atomic.Bool
+
+	shutdownGrace time.Duration
 }
 
 // New builds the HTTP server.
@@ -37,8 +52,12 @@ func New(config Config) *Server {
 		config.Logger = slog.Default()
 	}
 	if config.MaxBodyBytes == 0 {
-		config.MaxBodyBytes = 1 << 20
+		config.MaxBodyBytes = defaultMaxBodyBytes
 	}
+	if config.ShutdownGrace == 0 {
+		config.ShutdownGrace = defaultShutdownGrace
+	}
+	config.Jobs.Logger = config.Logger
 
 	app := fiber.New(fiber.Config{
 		BodyLimit:    config.MaxBodyBytes,
@@ -46,10 +65,16 @@ func New(config Config) *Server {
 	})
 
 	server := &Server{
-		app:    app,
-		logger: config.Logger,
-		jobs:   jobs.New(config.Jobs),
+		app:           app,
+		logger:        config.Logger,
+		startedAt:     time.Now(),
+		shutdownGrace: config.ShutdownGrace,
 	}
+
+	// The manager reports outcomes back so they can be counted, without the
+	// job package needing to know that metrics exist.
+	config.Jobs.Observer = server
+	server.jobs = jobs.New(config.Jobs)
 
 	app.Use(requestid.New())
 
@@ -59,10 +84,35 @@ func New(config Config) *Server {
 	// process.
 	app.Use(recover.New())
 
+	app.Use(server.requestLogger())
+
 	app.Use(cors.New(cors.Config{
 		AllowOrigins: config.CORSOrigins,
 		AllowHeaders: []string{"Origin", "Content-Type", "Accept"},
 	}))
+
+	if config.RateLimit > 0 {
+		app.Use(limiter.New(limiter.Config{
+			Max:        config.RateLimit,
+			Expiration: time.Minute,
+			// Polling is the intended way to follow a job, and at a sensible
+			// interval it alone would exhaust a per-minute budget. Exempting
+			// reads keeps the limit on what is actually expensive: starting
+			// new searches.
+			Next: func(c fiber.Ctx) bool {
+				return c.Method() == fiber.MethodGet
+			},
+			LimitReached: func(c fiber.Ctx) error {
+				return newProblem(fiber.StatusTooManyRequests, CodeRateLimited,
+					"Too many requests").
+					withDetail("the limit is %d submissions per minute", config.RateLimit)
+			},
+		}))
+	}
+
+	// Responses are large and highly repetitive numeric JSON, which
+	// compresses extremely well.
+	app.Use(compress.New())
 
 	server.routes()
 	return server
@@ -77,6 +127,11 @@ func (s *Server) Listen(port int) error {
 }
 
 func (s *Server) routes() {
+	s.app.Get("/livez", s.handleLive)
+	s.app.Get("/readyz", s.handleReady)
+	s.app.Get("/startupz", s.handleStartup)
+	s.app.Get("/metrics", s.handleMetrics)
+
 	v1 := s.app.Group("/api/v1")
 	v1.Get("/algorithms", s.handleAlgorithms)
 	v1.Post("/solve", s.handleSubmit)
@@ -86,14 +141,58 @@ func (s *Server) routes() {
 	v1.Delete("/jobs/:id", s.handleJobCancel)
 }
 
-// Shutdown stops accepting work and drains running jobs.
-func (s *Server) Shutdown(grace time.Duration) error {
-	s.jobs.Shutdown(grace)
-	return s.app.ShutdownWithTimeout(grace)
+// Shutdown drains in order: stop accepting work, report unready, let running
+// searches finish within the grace period, then close the listener.
+func (s *Server) Shutdown() error {
+	s.draining.Store(true)
+	s.logger.Info("draining", "grace", s.shutdownGrace)
+
+	s.jobs.Shutdown(s.shutdownGrace)
+	return s.app.ShutdownWithTimeout(s.shutdownGrace)
 }
 
 func (s *Server) handleAlgorithms(c fiber.Ctx) error {
 	return c.JSON(describeAlgorithms())
+}
+
+// requestLogger records one line per request.
+//
+// It never logs a request or response body: a cube state is 125 numbers and
+// a swap log can hold thousands, so bodies would swamp the log while adding
+// nothing an operator needs.
+func (s *Server) requestLogger() fiber.Handler {
+	return func(c fiber.Ctx) error {
+		start := time.Now()
+		err := c.Next()
+		status := c.Response().StatusCode()
+
+		// Probes and metrics scrapes are frequent and uninteresting, and
+		// readiness deliberately answers 503 while draining. Logging them
+		// would both swamp the log and raise false alarms for a shutdown
+		// that is going exactly to plan.
+		if isOperationalPath(c.Path()) {
+			return err
+		}
+
+		attributes := []any{
+			"method", c.Method(),
+			"path", c.Path(),
+			"status", status,
+			"duration_ms", time.Since(start).Milliseconds(),
+			"request_id", requestid.FromContext(c),
+		}
+
+		switch {
+		case status >= 500:
+			s.logger.Error("request failed", attributes...)
+		case status >= 400:
+			// A rejected request is the client's error, not the server's.
+			s.logger.Debug("request rejected", attributes...)
+		default:
+			s.logger.Info("request", attributes...)
+		}
+		return err
+	}
 }
 
 // errorHandler renders every error as an RFC 9457 problem document, so
@@ -131,5 +230,22 @@ func toProblem(err error) *Problem {
 		}
 	}
 
+	// Body-limit rejections surface as a plain error rather than a
+	// fiber.Error on some paths.
+	if strings.Contains(err.Error(), "body size exceeds") {
+		return newProblem(fiber.StatusRequestEntityTooLarge, CodePayloadTooLarge,
+			"Request body is too large")
+	}
+
 	return errInternal(err.Error())
+}
+
+// isOperationalPath reports whether a path is a probe or metrics endpoint
+// rather than part of the API surface.
+func isOperationalPath(path string) bool {
+	switch path {
+	case "/livez", "/readyz", "/startupz", "/metrics":
+		return true
+	}
+	return false
 }

@@ -1,0 +1,7 @@
+PRD/
+.git
+.gitignore
+Dockerfile
+.dockerignore
+doc/
+*.md

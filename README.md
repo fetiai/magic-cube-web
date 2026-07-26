@@ -19,31 +19,128 @@ _Repository ini berisi implementasi berbagai algoritma pencarian lokal dan metah
 
 ### Cara Setup dan Menjalankan Program
 
-Langkah-langkah di bawah ini akan membantu untuk mengatur dan menjalankan program secara lokal.
+Repository ini berisi **API HTTP berbasis Go + Fiber**. Antarmuka 3D berbasis
+Three.js berada di repository terpisah, `magic-cube-web`, yang memanggil API ini.
+
 Pastikan telah menginstall:
 
-- **Go** : https://golang.org/doc/install untuk menjalankan program utama.
-- **Git**: https://git-scm.com/downloads untuk mengkloning repository ini.
+- **Go** (versi 1.25 atau lebih baru): https://golang.org/doc/install
+- **Git**: https://git-scm.com/downloads
 
 1. **Clone repository ini:**
 
-   git clone https://github.com/faizathr/magic-cube.git
-
+   ```bash
+   git clone https://github.com/fetiai/magic-cube.git
    cd magic-cube
+   ```
 
-2. **Jalankan Server Lokal:**
+2. **Jalankan server:**
 
-   Gunakan perintah berikut untuk menjalankan server lokal dengan Python
+   ```bash
+   go run ./cmd/server
+   ```
 
-   python -m http.server
+   Server berjalan di `http://127.0.0.1:3000`.
 
-3. **Akses Program di Browser:**
+3. **Jalankan pengujian:**
 
-   Buka browser dan akses URL berikut
+   ```bash
+   go test ./...
+   go vet ./...
+   ```
 
-   http://127.0.0.1:8000/index.html
+### Cara Menggunakan API
 
-Setelah mengikuti langkah-langkah di atas, antarmuka program dapat diakses dan percobaan algoritma-algoritma yang diimplementasikan dapat dilakukan pada halaman indexFrontEnd.html.
+Pencarian dijalankan sebagai *job* di latar belakang, bukan sebagai satu
+permintaan yang ditunggu sampai selesai. Steepest ascent mengevaluasi hingga
+7750 tetangga per langkah dan simulated annealing dengan `cooling_rate`
+mendekati 1 menjalankan puluhan ribu iterasi, sehingga menahan koneksi HTTP
+selama itu tidak praktis.
+
+1. **Kirim pekerjaan** — mengembalikan `job_id` seketika:
+
+   ```bash
+   curl -X POST http://127.0.0.1:3000/api/v1/solve \
+     -H 'Content-Type: application/json' \
+     -d '{
+           "algorithm": "simulated_annealing",
+           "objective_function": "violated_magic_sum_count",
+           "seed": 42,
+           "parameters": { "initial_temperature": 10000, "cooling_rate": 0.9999 }
+         }'
+   ```
+
+2. **Pantau statusnya:**
+
+   ```bash
+   curl http://127.0.0.1:3000/api/v1/jobs/<job_id>
+   ```
+
+3. **Ambil hasilnya** setelah status menjadi `succeeded`:
+
+   ```bash
+   curl 'http://127.0.0.1:3000/api/v1/jobs/<job_id>/result?max_points=0'
+   ```
+
+4. **Batalkan** pekerjaan yang masih berjalan:
+
+   ```bash
+   curl -X DELETE http://127.0.0.1:3000/api/v1/jobs/<job_id>
+   ```
+
+Daftar algoritma beserta parameter dan nilai bawaannya dapat dibaca langsung
+dari server:
+
+```bash
+curl http://127.0.0.1:3000/api/v1/algorithms
+```
+
+### Algoritma yang Tersedia
+
+| Nama pada API | Parameter | Nilai bawaan |
+|---|---|---|
+| `steepest_ascent` | — | — |
+| `sideways_move` | `max_sideways` | 10 |
+| `random_restart` | `max_restart` | 10 |
+| `stochastic` | `max_iteration` | 10000 |
+| `simulated_annealing` | `initial_temperature`, `cooling_rate` | 10000, 0.9999 |
+| `genetic` | `population`, `iteration` | 25, 10 |
+
+Menyertakan `seed` membuat hasil pencarian dapat diulang secara persis. Jika
+`seed` tidak diisi, server memilih satu dan mencantumkannya pada hasil,
+sehingga pencarian tetap dapat direproduksi.
+
+`genetic` berbeda dari lima algoritma lain: ia membangkitkan populasinya
+sendiri sehingga tidak menerima `initial_state`, dan karena merupakan metode
+populasi ia tidak menghasilkan urutan pertukaran yang bisa dianimasikan
+(`swap_logs` bernilai `null`).
+
+### Konfigurasi
+
+Seluruh pengaturan dibaca dari environment variable. Nilai yang tidak valid
+menghentikan server saat start, bukan diganti diam-diam dengan nilai bawaan.
+
+| Variable | Bawaan | Keterangan |
+|---|---|---|
+| `MAGIC_CUBE_PORT` | `3000` | Port server |
+| `MAGIC_CUBE_WORKERS` | jumlah core − 1 | Pencarian yang berjalan bersamaan |
+| `MAGIC_CUBE_QUEUE_SIZE` | `64` | Batas antrean |
+| `MAGIC_CUBE_JOB_TIMEOUT` | `10m` | Batas waktu satu pencarian |
+| `MAGIC_CUBE_JOB_TTL` | `1h` | Lama hasil disimpan |
+| `MAGIC_CUBE_MAX_JOBS` | `1000` | Batas jumlah job tersimpan |
+| `MAGIC_CUBE_CORS_ORIGINS` | `http://127.0.0.1:8000` | Origin yang diizinkan |
+| `MAGIC_CUBE_RATE_LIMIT` | `60` | Pengiriman per menit per IP |
+| `MAGIC_CUBE_LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error` |
+| `MAGIC_CUBE_LOG_FORMAT` | `json` | `json` atau `text` |
+
+Endpoint operasional: `/livez`, `/readyz`, `/startupz`, dan `/metrics`.
+
+### Menjalankan dengan Docker
+
+```bash
+docker build -t magic-cube .
+docker run -p 3000:3000 magic-cube
+```
 
 ## Pembagian Tugas
 
