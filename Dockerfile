@@ -12,7 +12,7 @@ RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/magic-cube ./cmd/s
 
 # Runtime stage. Distroless carries no shell or package manager, so there is
 # very little in the image beyond the binary itself.
-FROM gcr.io/distroless/static-nonroot
+FROM gcr.io/distroless/static:nonroot
 
 COPY --from=build /out/magic-cube /magic-cube
 
