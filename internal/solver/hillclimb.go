@@ -146,6 +146,19 @@ type LocalSearchResultRestart struct {
 	time int
 	iteration_per_restart []int
 	total_iteration int
+
+	// A restart replaces the whole cube with a fresh random permutation. That
+	// is a discontinuity, not a swap of two cells, so it appends an objective
+	// value without appending a swap. Consumers replaying swap_logs as an
+	// animation therefore cannot derive the state at those points from the
+	// swaps alone.
+	//
+	// restart_boundaries[i] is the index into objective_function_logs at which
+	// the i-th restart's new value was recorded; restart_states[i] is the flat
+	// 125-number cube the search jumped to. Together they let a consumer
+	// reconstruct every intermediate state exactly.
+	restart_boundaries []int
+	restart_states [][]int
 	restart_iteration int
 }
 
@@ -159,6 +172,8 @@ func random_restart_hill_climbing(cube Cube, objective_function ObjectiveFunctio
 	objective_function_logs := []int{}
 	var swap_pair SwapPair
 	swap_logs := []SwapPair{}
+	restart_boundaries := []int{}
+	restart_states := [][]int{}
 	current_objective_function := objective_function(current_state)
 	objective_function_logs = append(objective_function_logs, current_objective_function)
 	// fmt.Println("Initial Objective Function Value:", current_objective_function)
@@ -180,6 +195,12 @@ func random_restart_hill_climbing(cube Cube, objective_function ObjectiveFunctio
 			current_state = randomize_cube(current_state)
 			// fmt.Println("restarting...")
 			current_objective_function = objective_function(current_state)
+
+			// Record where the trajectory jumps, and to what. The objective
+			// value for this state is appended at the bottom of the loop, so
+			// its index is the current length of the log.
+			restart_boundaries = append(restart_boundaries, len(objective_function_logs))
+			restart_states = append(restart_states, generate_numbers_from_cube(current_state))
 		} else {
 			current_state = neighbor_states.neighbor_states[best_neighbor_index].swapped_cube_state
 			current_objective_function = best_neighbor_value
@@ -207,6 +228,8 @@ func random_restart_hill_climbing(cube Cube, objective_function ObjectiveFunctio
 	local_search_result.iteration_per_restart = iteration_per_every_restart
 	local_search_result.restart_iteration = restart_iteration
 	local_search_result.total_iteration = total_iteration
+	local_search_result.restart_boundaries = restart_boundaries
+	local_search_result.restart_states = restart_states
 	timeElapsed := time.Since(timeStart)
 	local_search_result.time = int(timeElapsed.Milliseconds())
 	return local_search_result

@@ -48,32 +48,71 @@ func TestCrossoverChildrenAreIndependent(t *testing.T) {
 	}
 }
 
-// TestGeneticProducesValidCubes is the honest statement of where single-point
-// crossover stands. Fixing the aliasing bug removes the memory corruption,
-// but a single-point crossover of two permutations is not permutation-
-// preserving in general: each half can repeat values the other half holds.
-// The solver therefore does not guarantee valid cubes from the genetic
-// algorithm, and callers must treat its output accordingly.
-//
-// This test documents that fact rather than asserting a property the
-// algorithm does not have. Making it hold requires an order-preserving
-// operator such as PMX, OX or CX.
+// TestOrderCrossoverPreservesPermutation is the core property of OX: given
+// two arrangements of 1..125, every child must be another arrangement.
+func TestOrderCrossoverPreservesPermutation(t *testing.T) {
+	for range 500 {
+		parent1 := generate_random_cube()
+		parent2 := generate_random_cube()
+
+		child1, child2 := crossoverTwoSlices(parent1, parent2)
+
+		if !isPermutation(generate_numbers_from_cube(child1)) {
+			t.Fatal("child1 is not a permutation of 1..125")
+		}
+		if !isPermutation(generate_numbers_from_cube(child2)) {
+			t.Fatal("child2 is not a permutation of 1..125")
+		}
+	}
+}
+
+// TestOrderCrossoverSegment checks OX's defining behaviour on a small,
+// hand-checkable case: the segment comes from the first parent verbatim and
+// the rest follows the second parent's order, wrapping after the segment.
+func TestOrderCrossoverSegment(t *testing.T) {
+	parent1 := []int{1, 2, 3, 4, 5, 6, 7}
+	parent2 := []int{7, 6, 5, 4, 3, 2, 1}
+
+	// Segment [2,5) takes 3,4,5 from parent1, so child[2:5] = 3,4,5.
+	// Filling then starts at index 5 and walks parent2 from index 5 onward,
+	// wrapping, skipping values the segment already holds:
+	//   parent2[5]=2 -> child[5]    parent2[6]=1 -> child[6]
+	//   parent2[0]=7 -> child[0]    parent2[1]=6 -> child[1]
+	//   parent2[2..4]=5,4,3 are already taken and are skipped.
+	got := order_crossover(parent1, parent2, 2, 5)
+	want := []int{7, 6, 3, 4, 5, 2, 1}
+
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("order_crossover = %v, want %v", got, want)
+		}
+	}
+}
+
+// TestGeneticProducesValidCubes verifies that the whole genetic algorithm,
+// crossover and mutation together, yields a cube that is still an
+// arrangement of 1..125. Mutation swaps two cells, which is permutation-
+// preserving, and OX guarantees the crossover half.
 func TestGeneticProducesValidCubes(t *testing.T) {
-	result := genetic_algorithm(violated_magic_sum_count, 10, 3)
+	for _, objective := range []ObjectiveFunction{
+		violated_magic_sum_count, sum_of_magic_sum_differences,
+	} {
+		result := genetic_algorithm(objective, 10, 5)
 
-	if len(result.final_best_cube) == 0 {
-		t.Fatal("final_best_cube is empty; the best-value sentinel never matched")
-	}
-
-	numbers := generate_numbers_from_cube(result.final_best_cube)
-	if len(numbers) != n*n*n {
-		t.Fatalf("final_best_cube has %d cells, want %d", len(numbers), n*n*n)
-	}
-
-	if !isPermutation(numbers) {
-		t.Log("known limitation: single-point crossover is not permutation-" +
-			"preserving, so the genetic algorithm can yield cubes that are " +
-			"not arrangements of 1..125")
+		if len(result.final_best_cube) == 0 {
+			t.Fatal("final_best_cube is empty; the best-value sentinel never matched")
+		}
+		if !isPermutation(generate_numbers_from_cube(result.final_best_cube)) {
+			t.Error("final_best_cube is not a permutation of 1..125")
+		}
+		if !isPermutation(generate_numbers_from_cube(result.initial_best_cube)) {
+			t.Error("initial_best_cube is not a permutation of 1..125")
+		}
+		for i, cube := range result.final_cube {
+			if !isPermutation(generate_numbers_from_cube(cube)) {
+				t.Errorf("final_cube[%d] is not a permutation of 1..125", i)
+			}
+		}
 	}
 }
 

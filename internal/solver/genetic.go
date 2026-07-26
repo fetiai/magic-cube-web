@@ -3,7 +3,6 @@ package solver
 import (
 	"math"
 	"math/rand/v2"
-	"slices"
 	"time"
 )
 
@@ -22,20 +21,57 @@ func copy_population(cubes []Cube) []Cube {
 	return copied
 }
 
+// order_crossover applies order crossover (OX) to two permutations.
+//
+// A cube is an arrangement of the values 1..125, so crossover has to yield
+// another arrangement. Splicing two permutations at a single point does not:
+// each half can repeat values the other half already holds, producing a
+// child with duplicates and gaps that is not a cube state at all.
+//
+// OX preserves the permutation. The segment [start, end) is copied from the
+// first parent, then the remaining positions are filled with the values the
+// second parent supplies, read in its own order starting just after the
+// segment and wrapping, skipping any value the segment already contains.
+// Relative order from the second parent is preserved for everything outside
+// the segment.
+func order_crossover(parent1_num, parent2_num []int, start, end int) []int {
+	size := len(parent1_num)
+	child := make([]int, size)
+
+	// Values are 1..125, so a zero entry marks a position not yet filled.
+	taken := make([]bool, size+1)
+	for i := start; i < end; i++ {
+		child[i] = parent1_num[i]
+		taken[parent1_num[i]] = true
+	}
+
+	pos := end % size
+	for k := range size {
+		value := parent2_num[(end+k)%size]
+		if taken[value] {
+			continue
+		}
+		child[pos] = value
+		taken[value] = true
+		pos = (pos + 1) % size
+	}
+
+	return child
+}
+
 func crossoverTwoSlices(parent1, parent2 Cube) (Cube, Cube) {
 	parent1_num := generate_numbers_from_cube(parent1)
 	parent2_num := generate_numbers_from_cube(parent2)
 
-	// Crossover point is drawn from 1..124 rather than 0..124: a point of 0
-	// makes both children straight copies of the parents.
-	crossover_point := rand.IntN(n*n*n-1) + 1
+	// Two distinct cut points define the copied segment. Drawing start from
+	// 0..size-2 and end from start+1..size-1 keeps the segment non-empty and
+	// proper, so neither child is a straight copy of a parent.
+	size := len(parent1_num)
+	start := rand.IntN(size - 1)
+	end := start + 1 + rand.IntN(size-start-1)
 
-	// slices.Concat allocates fresh backing arrays. Using append on a
-	// re-slice of parent1_num instead would write in place, because that
-	// slice has spare capacity, corrupting the parent before the second
-	// child reads it and leaving both children aliasing the same memory.
-	child1_num := slices.Concat(parent1_num[:crossover_point], parent2_num[crossover_point:])
-	child2_num := slices.Concat(parent2_num[:crossover_point], parent1_num[crossover_point:])
+	child1_num := order_crossover(parent1_num, parent2_num, start, end)
+	child2_num := order_crossover(parent2_num, parent1_num, start, end)
 
 	// generate child cubes
 	child1 := generate_cube_from_numbers(child1_num)
