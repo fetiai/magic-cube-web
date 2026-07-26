@@ -11,9 +11,9 @@ type SimulatedAnnealingResult struct {
 	swap_logs               []SwapPair
 	initial_state           Cube
 	final_state             Cube
-	stuck_iteration         int // frekuensi stuck
+	stuck_iteration         int // stuck frequency
 	time                    int
-	not_changed             int       // delta_E <= 0 tetapi tidak berubah
+	not_changed             int       // delta_E <= 0 but did not change
 	probability_plot        []float64 // plot e^delteE/T for visualization purpose
 }
 
@@ -41,7 +41,7 @@ func simulated_annealing(rng *RNG, control *runControl, cube Cube, objective_fun
 	objective_function_logs = append(objective_function_logs, current_objective_function)
 	// fmt.Printf("Objective Function Value: %d, Current Iteration: %d, Current Temperature: %f\n", current_objective_function, int(current_iteration), current_temperature)
 
-	tidakBerubah := 0 // cek deltaE < 0 tetapi tidak berpindah
+	notChanged := 0 // count deltaE < 0 but did not move
 	// for current_iteration < max_iteration && current_objective_function > 0 {
 	for current_temperature > 0.0 && current_objective_function > 0 {
 		if control.tick(current_objective_function) {
@@ -81,8 +81,8 @@ func simulated_annealing(rng *RNG, control *runControl, cube Cube, objective_fun
 				swap_logs = append(swap_logs, swap_pair)
 				stuck_iteration += 1
 			} else {
-				tidakBerubah += 1
-			} // karena lebih buruk dan tidak masuk threshold
+				notChanged += 1
+			} // worse and below the threshold
 		}
 		// fmt.Printf("Objective Function Value: %d, Current Iteration: %d, Current Temperature: %f\n", current_objective_function, int(current_iteration), current_temperature)
 		current_iteration += 1
@@ -93,7 +93,7 @@ func simulated_annealing(rng *RNG, control *runControl, cube Cube, objective_fun
 	simulated_local_result.initial_state = copy_cube(cube)
 	simulated_local_result.final_state = current_state
 	simulated_local_result.stuck_iteration = stuck_iteration
-	simulated_local_result.not_changed = tidakBerubah
+	simulated_local_result.not_changed = notChanged
 	simulated_local_result.probability_plot = probability_plot
 	timeElapsed := time.Since(timeStart)
 	simulated_local_result.time = int(timeElapsed.Milliseconds())
