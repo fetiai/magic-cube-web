@@ -1,23 +1,54 @@
-# Magic Cube Solver
+<div align="center">
 
-## _by Group 16_
+# Magic Cube Solver — Solver API
 
-_Magic Cube Solver is a program that implements local search and metaheuristic algorithms to solve the optimisation problem posed by a Magic Cube arrangement._
-_This repository contains implementations of several local search and metaheuristic algorithms for the Magic Cube problem. The algorithms implemented cover the Hill Climbing variants (Steepest Ascent, Sideways Move, Random Restart, and Stochastic), Simulated Annealing, and the Genetic Algorithm. The program aims to find an optimal or near-optimal solution with good time efficiency._
+**Group 16** · IF3070 Foundations of Artificial Intelligence · STEI ITB
 
-## Team Members
+<p>
+  <img src="https://img.shields.io/badge/course-IF3070-3b5bdb?style=flat-square" alt="IF3070" />
+  <img src="https://img.shields.io/badge/institution-STEI%20ITB-1f2937?style=flat-square" alt="STEI ITB" />
+  <img src="https://img.shields.io/badge/year-2024%2F2025--1-6b7280?style=flat-square" alt="2024/2025-1" />
+  <img src="https://img.shields.io/badge/group-16-3b5bdb?style=flat-square" alt="Group 16" />
+</p>
 
-1. Thalita Zahra Sutejo - **18222023**
-2. Irfan Musthofa - **18222056**
-3. Eleanor Cordelia - **18222059**
-4. Muhammad Faiz Atharrahman - **18222063**
+</div>
 
-## Table of Contents
+[![The web interface replaying a search served by this API](.github/assets/magic-cube.webp)](https://fetiai.github.io/magic-cube/)
 
-- **Setting Up and Running the Program**
-- **Division of Work**
+<div align="center"><sub>The recording shows the web interface, which lives in
+<a href="https://github.com/fetiai/magic-cube">fetiai/magic-cube</a>. The search it replays runs here.</sub></div>
 
-### Setting Up and Running the Program
+Magic Cube Solver is a program that implements local search and metaheuristic algorithms
+to solve the optimisation problem posed by a Magic Cube arrangement.
+
+This repository contains implementations of several local search and metaheuristic
+algorithms for the Magic Cube problem. The algorithms implemented cover the Hill Climbing
+variants (Steepest Ascent, Sideways Move, Random Restart, and Stochastic), Simulated
+Annealing, and the Genetic Algorithm. The program aims to find an optimal or near-optimal
+solution with good time efficiency. It serves them over an HTTP API; the browser front end
+is a separate repository.
+
+**Algorithms**
+
+`steepest_ascent` · `sideways_move` · `random_restart` · `stochastic` ·
+`simulated_annealing` · `genetic`
+
+**Built with**
+
+<p>
+  <img src=".github/assets/logos/go.svg" width="18" height="18" align="top" alt="" /> Go &nbsp;
+  Fiber &nbsp;
+  <img src=".github/assets/logos/docker.svg" width="18" height="18" align="top" alt="" /> Docker
+</p>
+
+**Links** — [Live API](https://magic-cube.faizath.com) ·
+[Live demo](https://fetiai.github.io/magic-cube/) ·
+[Front end](https://github.com/fetiai/magic-cube) ·
+[Report (PDF, Indonesian)](doc/Tubes1_Kelompok16_18222023_18222056_18222059_18222063.pdf)
+
+---
+
+## Setting Up and Running the Program
 
 This repository contains an **HTTP API built with Go + Fiber**. The Three.js
 3D interface lives in a separate repository, `magic-cube`, which calls this API.
@@ -30,8 +61,8 @@ Make sure you have installed:
 1. **Clone this repository:**
 
    ```bash
-   git clone https://github.com/fetiai/magic-cube.git
-   cd magic-cube
+   git clone https://github.com/fetiai/magic-cube-core.git
+   cd magic-cube-core
    ```
 
 2. **Run the server:**
@@ -49,7 +80,7 @@ Make sure you have installed:
    go vet ./...
    ```
 
-### Using the API
+## Using the API
 
 Searches run as background *jobs* rather than as a single request held open
 until it finishes. Steepest ascent evaluates up to 7750 neighbours per step,
@@ -95,7 +126,7 @@ read straight from the server:
 curl http://127.0.0.1:3000/api/v1/algorithms
 ```
 
-### Available Algorithms
+## Available Algorithms
 
 | Name on the API | Parameters | Defaults |
 |---|---|---|
@@ -115,7 +146,7 @@ population, so it does not accept an `initial_state`, and because it is a
 population method it produces no sequence of swaps to animate (`swap_logs` is
 `null`).
 
-### Configuration
+## Configuration
 
 Every setting is read from an environment variable. An invalid value stops the
 server at startup rather than being silently replaced with the default.
@@ -135,53 +166,150 @@ server at startup rather than being silently replaced with the default.
 
 Operational endpoints: `/livez`, `/readyz`, `/startupz`, and `/metrics`.
 
-### Running with Docker
+## Running with Docker
 
 ```bash
 docker build -t magic-cube .
 docker run -p 3000:3000 magic-cube
 ```
 
-## Division of Work
+## Team and Division of Work
 
-1. Thalita Zahra Sutejo - **18222023**
+<table>
+  <tr>
+    <td width="220" align="center" valign="top">
+      <a href="https://github.com/thalitazhrr">
+        <img src="https://github.com/thalitazhrr.png?size=140" width="120" height="120" alt="Thalita Zahra Sutejo" style="border-radius:50%" />
+      </a>
+      <br /><br />
+      <b>Thalita Zahra Sutejo</b><br />
+      18222023
+      <br /><br />
+      <a href="https://github.com/thalitazhrr">
+        <img src=".github/assets/github.svg" width="14" height="14" alt="" />
+        thalitazhrr
+      </a>
+      <br />
+      <a href="https://www.linkedin.com/in/thalitazahras/">
+        <img src=".github/assets/linkedin.svg" width="14" height="14" alt="" />
+        thalitazahras
+      </a>
+    </td>
+    <td valign="top">
+      <ul>
+        <li>Report: Problem Description section</li>
+        <li>Report: Objective Function Selection section</li>
+        <li>Report: Implementation of 3 Local Search Algorithms (Hill-Climbing with Sideways Move, Random Restart Hill-Climbing, Stochastic Hill-Climbing)</li>
+        <li>Report: Experimental Results and Analysis (Comparison of How Closely the Algorithms Approach the Global Optimum, and Comparison of the Algorithms' Search Results)</li>
+        <li>Report: Sections 3.1 Conclusion and 3.2 Suggestions</li>
+        <li>README</li>
+        <li>Final revision of the report</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td width="220" align="center" valign="top">
+      <a href="https://github.com/IrfanMusthofa">
+        <img src="https://github.com/IrfanMusthofa.png?size=140" width="120" height="120" alt="Irfan Musthofa" style="border-radius:50%" />
+      </a>
+      <br /><br />
+      <b>Irfan Musthofa</b><br />
+      18222056
+      <br /><br />
+      <a href="https://github.com/IrfanMusthofa">
+        <img src=".github/assets/github.svg" width="14" height="14" alt="" />
+        IrfanMusthofa
+      </a>
+      <br />
+      <a href="https://www.linkedin.com/in/irfanmusthofa/">
+        <img src=".github/assets/linkedin.svg" width="14" height="14" alt="" />
+        irfanmusthofa
+      </a>
+    </td>
+    <td valign="top">
+      <ul>
+        <li>Source code for the Genetic Algorithm</li>
+        <li>Finalizing the source code for Steepest Ascent Hill-Climbing</li>
+        <li>Finalizing the source code for Hill-Climbing with Sideways Move</li>
+        <li>Finalizing the source code for Random Restart Hill-Climbing</li>
+        <li>Finalizing the source code for Stochastic Hill-Climbing</li>
+        <li>Finalizing the source code for Simulated Annealing</li>
+        <li>Front-end development</li>
+        <li>All testing and debugging</li>
+        <li>Final revision of the report</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td width="220" align="center" valign="top">
+      <a href="https://github.com/EleanorCordelia">
+        <img src="https://github.com/EleanorCordelia.png?size=140" width="120" height="120" alt="Eleanor Cordelia" style="border-radius:50%" />
+      </a>
+      <br /><br />
+      <b>Eleanor Cordelia</b><br />
+      18222059
+      <br /><br />
+      <a href="https://github.com/EleanorCordelia">
+        <img src=".github/assets/github.svg" width="14" height="14" alt="" />
+        EleanorCordelia
+      </a>
+      <br />
+      <a href="https://www.linkedin.com/in/eleanorcordelia/">
+        <img src=".github/assets/linkedin.svg" width="14" height="14" alt="" />
+        eleanorcordelia
+      </a>
+    </td>
+    <td valign="top">
+      <ul>
+        <li>Report: Problem Description section</li>
+        <li>Report: Objective Function Selection section</li>
+        <li>Report: Implementation of 3 Local Search Algorithms (Steepest Ascent Hill-Climbing, Simulated Annealing, Genetic Algorithm)</li>
+        <li>Report: Experimental Results and Analysis (Comparison of Search Duration, Comparison of Algorithm Consistency, Parameter Variation in the Genetic Algorithm)</li>
+        <li>Report: Section 3.2 Suggestions</li>
+        <li>README</li>
+        <li>Final revision of the report</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td width="220" align="center" valign="top">
+      <a href="https://github.com/faizath">
+        <img src="https://github.com/faizath.png?size=140" width="120" height="120" alt="Muhammad Faiz Atharrahman" style="border-radius:50%" />
+      </a>
+      <br /><br />
+      <b>Muhammad Faiz Atharrahman</b><br />
+      18222063
+      <br /><br />
+      <a href="https://github.com/faizath">
+        <img src=".github/assets/github.svg" width="14" height="14" alt="" />
+        faizath
+      </a>
+      <br />
+      <a href="https://www.linkedin.com/in/faizath/">
+        <img src=".github/assets/linkedin.svg" width="14" height="14" alt="" />
+        faizath
+      </a>
+    </td>
+    <td valign="top">
+      <ul>
+        <li>Source code for Steepest Ascent Hill-Climbing</li>
+        <li>Source code for Hill-Climbing with Sideways Move</li>
+        <li>Source code for Random Restart Hill-Climbing</li>
+        <li>Source code for Stochastic Hill-Climbing</li>
+        <li>Source code for Simulated Annealing</li>
+        <li>3D visualization</li>
+        <li>Chart plotting and the objective value plots in the report</li>
+      </ul>
+    </td>
+  </tr>
+</table>
 
-- Wrote the Problem Description section of the report
-- Wrote the Objective Function Selection section of the report
-- Wrote the report section explaining the implementation of 3 Local Search algorithms (Hill-Climbing with Sideways Move, Random Restart Hill-Climbing, Stochastic Hill-Climbing)
-- Wrote the Experimental Results and Analysis section of the report (the analysis comparing how closely the algorithms approach the global optimum, and the analysis comparing their search results)
-- Wrote section 3.1 Conclusion and section 3.2 Recommendations
-- Wrote the README
-- Finalised the project report
+---
 
-2. Irfan Musthofa - **18222056**
+<div align="center">
 
-- Wrote the Genetic Algorithm source code
-- Finalised the Steepest Ascent Hill-Climbing source code
-- Finalised the Hill-Climbing with Sideways Move source code
-- Finalised the Random Restart Hill-Climbing source code
-- Finalised the Stochastic Hill-Climbing source code
-- Finalised the Simulated Annealing source code
-- Built the front end
-- Carried out all testing and debugging
-- Finalised the project report
+IF3070 Foundations of Artificial Intelligence · STEI ITB · 2024/2025-1
 
-3. Eleanor Cordelia - **18222059**
+More at **[fetiai.github.io](https://fetiai.github.io/)**
 
-- Wrote the Problem Description section of the report
-- Wrote the Objective Function Selection section of the report
-- Wrote the report section explaining the implementation of 3 Local Search algorithms (Steepest Ascent Hill-Climbing, Simulated Annealing, Genetic Algorithm)
-- Wrote the Experimental Results and Analysis section of the report (the analysis comparing search duration across algorithms, the analysis comparing algorithm consistency, and the analysis of parameter variation in the Genetic Algorithm)
-- Wrote section 3.2 Recommendations
-- Wrote the README
-- Finalised the project report
-
-4. Muhammad Faiz Atharrahman - **18222063**
-
-- Wrote the Steepest Ascent Hill-Climbing source code
-- Wrote the Hill-Climbing with Sideways Move source code
-- Wrote the Random Restart Hill-Climbing source code
-- Wrote the Stochastic Hill-Climbing source code
-- Wrote the Simulated Annealing source code
-- Built the 3D visualisation
-- Produced the graph plots and filled in the Objective Value plots in the report
+</div>
