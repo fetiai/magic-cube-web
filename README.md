@@ -48,6 +48,34 @@ is a separate repository.
 
 ---
 
+## Screenshots
+
+<div align="center"><sub>All four are the web interface in
+<a href="https://github.com/fetiai/magic-cube">fetiai/magic-cube</a> driving this API.</sub></div>
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src=".github/assets/screenshots/1.png" alt="The algorithm list served by GET /api/v1/algorithms" />
+      <br /><sub><b>1.</b> The algorithm list comes from <code>GET /api/v1/algorithms</code>.</sub>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src=".github/assets/screenshots/2.png" alt="Choosing between the two objective functions" />
+      <br /><sub><b>2.</b> Either objective function can be requested per solve.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src=".github/assets/screenshots/3.png" alt="Entering a seed to make a run reproducible" />
+      <br /><sub><b>3.</b> A <code>seed</code> makes a run exactly reproducible.</sub>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src=".github/assets/screenshots/4.png" alt="A finished job replayed from its swap and objective logs" />
+      <br /><sub><b>4.</b> The result's swap and objective logs replayed as an animation.</sub>
+    </td>
+  </tr>
+</table>
+
 ## Setting Up and Running the Program
 
 This repository contains an **HTTP API built with Go + Fiber**. The Three.js
